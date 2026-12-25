@@ -1,0 +1,72 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/chimera-logo-on-dark.svg">
+  <img alt="Chimera" src="docs/assets/chimera-logo.svg" width="560">
+</picture>
+
+### The zero-trust firewall for AI agents, with traps built in. Free to use.
+
+Chimera sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
+one-click approval, and hostile agents are quietly moved into a decoy full of tracked fake secrets.
+
+**Version 2.5.0** · Free under the [Chimera Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
+
+<a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Chimera demo" width="720"></a>
+
+</div>
+
+---
+
+## What you get, free
+
+| | Community (free) | Pro | Enterprise |
+|---|---|---|---|
+| Allow / hold / decoy decisions for every tool call | ✅ | ✅ | ✅ |
+| Decoys with tracked fake secrets, signed evidence | ✅ | ✅ | ✅ |
+| Alerts to Slack, Teams, Discord, phone, Splunk, Sentinel, Elastic and more | ✅ | ✅ | ✅ |
+| One-click approval and containment | ✅ | ✅ | ✅ |
+| Gateway plugins (Kong, Envoy, NGINX, Traefik, Tyk and others) | ✅ | ✅ | ✅ |
+| Decoys managed from one console | up to 3 | up to 25 | unlimited |
+| Bait and persona management, fleet reports | | ✅ | ✅ |
+| Priority support | | | ✅ |
+
+Free means free for your whole organisation, including commercial use, on as many servers as you like. Pro and
+Enterprise switch on with a licence key: ask [info@xsignon.com](mailto:info@xsignon.com).
+
+## Install
+
+On a fresh Linux server (Ubuntu, Debian, RHEL, Rocky, Alma, Oracle Linux, Amazon Linux or Fedora):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo bash
+```
+
+The installer sets up Docker if needed, creates fresh secrets on your server (they are never sent anywhere),
+checks the image's signature, and starts Chimera as a service. When it finishes it prints the dashboard link.
+Run `sudo chimera-ctl setup` afterwards to connect alerts and integrations from a menu.
+
+Prefer to read it first? Download [install.sh](install.sh), look through it, then run `sudo bash install.sh`.
+
+The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.5.0` (linux/amd64 and linux/arm64), for
+Docker Compose ([docker-compose.yml](docker-compose.yml)) or Kubernetes ([Helm chart](deploy/helm/chimera)).
+
+## Documentation
+
+- [How it works](docs/HOW-IT-WORKS.md)
+- [Deploying](docs/DEPLOYMENT.md) and [behind your API gateway](docs/DEPLOYMENT-GATEWAY.md)
+- [Integrations](docs/INTEGRATIONS.md): SIEM, chat, paging and ticketing
+- [The multi-decoy console](docs/CONSOLE.md)
+- [Security design](docs/SECURITY.md)
+- [Uninstalling](docs/UNINSTALL.md)
+
+## Licence
+
+Chimera is free to download and use under the [Chimera Community Licence](LICENSE). It is not open source: you may
+use it for your own organisation, but not resell it, host it for others, or reverse engineer it. Open-source
+components inside it keep their own licences ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
+
+## Contact
+
+Security reports, Pro and Enterprise licences, partner terms: XSignOn Corporation, info@xsignon.com,
++1 469-897-9399, [xsignon.com](https://xsignon.com).

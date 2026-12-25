@@ -1,0 +1,110 @@
+<form version="1.1" theme="dark">
+  <label>Chimera Overview</label>
+  <description>Every connection to the decoy is suspicious by design. Incidents link back to the Chimera responder for one-click blocking.</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="t">
+      <label>Time range</label>
+      <default><earliest>-24h@h</earliest><latest>now</latest></default>
+    </input>
+    <input type="text" token="ip">
+      <label>Source IP</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <single>
+        <title>Honeypot events</title>
+        <search><query>`chimera(event)` src_ip="$ip$" | stats count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x1FA59A","0xF08A24"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Attacking addresses</title>
+        <search><query>`chimera(event)` src_ip="$ip$" | stats dc(src_ip)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Fake credentials used</title>
+        <search><query>`chimera(event)` src_ip="$ip$" (kind="canary.reused" OR kind="canary.triggered") | stats count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x1FA59A","0xDC4E41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Awaiting approval</title>
+        <search><query>`chimera(incident)` src_ip="$ip$" | stats latest(incident_status) AS s BY incident_id | where s="pending_approval" | stats count</query><earliest>-30d</earliest><latest>now</latest></search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x1FA59A","0xF08A24"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Sensor</title>
+        <search><query>`chimera(sensor)` | stats latest(sensor_state) AS state | eval state=if(state="silent","SILENT","online") | append [| makeresults | eval state="online"] | head 1 | fields state</query><earliest>-24h</earliest><latest>now</latest></search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Activity by severity</title>
+      <chart>
+        <search><query>`chimera(event)` src_ip="$ip$" | timechart count BY severity</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.fieldColors">{"critical":0xDC4E41,"high":0xF08A24,"medium":0xFFD166,"low":0x2EC4B6,"info":0x6B7C93}</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Top attackers</title>
+      <table>
+        <search><query>`chimera(event)` src_ip="$ip$" | stats count AS events max(eval(case(severity="critical",4,severity="high",3,severity="medium",2,severity="low",1,true(),0))) AS sev dc(tool) AS tools values(client_name) AS clients latest(incident_id) AS incident BY src_ip | eval severity=case(sev=4,"critical",sev=3,"high",sev=2,"medium",sev=1,"low",true(),"info") | fields - sev | sort - events | head 20</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <drilldown><set token="form.ip">$row.src_ip$</set></drilldown>
+      </table>
+    </panel>
+    <panel>
+      <title>Bait tools called</title>
+      <chart>
+        <search><query>`chimera(event)` src_ip="$ip$" kind="mcp.tool_call" | top limit=10 tool</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>MITRE ATT&amp;CK and ATLAS techniques</title>
+      <table>
+        <search><query>`chimera(event)` src_ip="$ip$" | eval technique=mvappend('mitre_attack{}','mitre_atlas{}') | mvexpand technique | stats count dc(src_ip) AS attackers BY technique | sort - count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      </table>
+    </panel>
+    <panel>
+      <title>Incidents</title>
+      <table>
+        <search><query>`chimera(incident)` src_ip="$ip$" | stats latest(_time) AS updated latest(incident_status) AS status latest(severity) AS severity latest(event_count) AS events latest(url) AS url BY incident_id src_ip | sort - updated | convert ctime(updated)</query><earliest>-30d</earliest><latest>now</latest></search>
+        <drilldown><link target="_blank">$row.url|n$</link></drilldown>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Latest events</title>
+      <table>
+        <search><query>`chimera(event)` src_ip="$ip$" | table _time severity src_ip kind tool client_name message incident_id | head 100</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <option name="count">15</option>
+      </table>
+    </panel>
+  </row>
+</form>

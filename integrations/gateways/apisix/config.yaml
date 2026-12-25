@@ -1,0 +1,6 @@
+apisix:
+  extra_lua_path: "/opt/chimera/?.lua"     # where plugin/apisix/plugins/chimera.lua is mounted
+deployment:
+  role: data_plane
+  role_data_plane: {config_provider: yaml}
+plugins: [chimera]                           # add to your existing plugin list

@@ -1,0 +1,74 @@
+{{- if not .Values.labGateway.enabled }}
+{{- fail "This chart runs the inline gateway lab. For the isolated pilot use Docker Compose. For a lab with mock upstreams set labGateway.enabled=true." }}
+{{- end }}
+{{- range .Values.extraEnv }}
+{{- if eq .name "CHIMERA_SYNTHETIC_ONLY" }}
+{{- fail "The chart controls CHIMERA_SYNTHETIC_ONLY; remove it from extraEnv." }}
+{{- end }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "chimera.name" . }}
+  labels: {{- include "chimera.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "chimera.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "chimera.labels" . | nindent 8 }}
+      annotations:
+        checksum/policy: {{ .Values.policy | toJson | sha256sum }}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: chimera
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args: ["decide", "--port", "8080"]
+        ports: [{name: http, containerPort: 8080}]
+        env:
+        - {name: CHIMERA_SYNTHETIC_ONLY, value: "false"}
+        - {name: CHIMERA_HOST, value: "0.0.0.0"}
+        - {name: HEALTH_PORT, value: "8080"}
+        - {name: CHIMERA_PROXY_POLICY, value: /etc/chimera/policy.json}
+        - {name: CHIMERA_REQUIRE_CAPABILITY, value: {{ .Values.requireCapability | quote }}}
+        {{- with .Values.trustedProxies }}
+        - {name: CHIMERA_TRUSTED_PROXIES, value: {{ join "," . | quote }}}
+        {{- end }}
+        {{- if .Values.gatewayToken }}
+        - {name: CHIMERA_GATEWAY_TOKEN, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: gatewayToken}}}
+        {{- end }}
+        - {name: CHIMERA_SEED, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: seed}}}
+        - {name: CHIMERA_CANARY_SECRET, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: canarySecret}}}
+        - {name: CHIMERA_PROXY_ADMIN_TOKEN, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: adminToken}}}
+        {{- with (include "chimera.redisUrl" .) }}
+        - {name: CHIMERA_STATE_URL, value: {{ . | quote }}}
+        {{- end }}
+        {{- if .Values.separateDecoy.enabled }}
+        - {name: CHIMERA_DECOY_URL, value: "http://{{ include "chimera.name" . }}-decoy:8000/mcp"}
+        {{- end }}
+        {{- with .Values.auditLog.postgresUrl }}
+        - {name: CHIMERA_POSTGRES_URL, value: {{ . | quote }}}
+        {{- end }}
+        {{- with .Values.auditLog.elasticUrl }}
+        - {name: CHIMERA_ELASTIC_URL, value: {{ . | quote }}}
+        {{- end }}
+        {{- with .Values.extraEnv }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+        livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20}
+        resources: {{- toYaml .Values.resources | nindent 10 }}
+        securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        volumeMounts:
+        - {name: policy, mountPath: /etc/chimera, readOnly: true}
+        - {name: data, mountPath: /data}
+        - {name: tmp, mountPath: /tmp}
+      volumes:
+      - {name: policy, configMap: {name: {{ include "chimera.name" . }}-policy}}
+      - {name: data, emptyDir: {}}
+      - {name: tmp, emptyDir: {}}

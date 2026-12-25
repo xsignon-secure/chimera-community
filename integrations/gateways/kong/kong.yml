@@ -1,0 +1,6 @@
+_format_version: "3.0"
+services:
+- name: real-mcp
+  url: http://host.docker.internal:18081      # your real MCP server
+  routes: [{name: mcp, paths: [/mcp], strip_path: false}]
+  plugins: [{name: chimera, config: {url: "http://host.docker.internal:18080"}}]

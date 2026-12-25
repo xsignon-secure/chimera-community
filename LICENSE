@@ -1,0 +1,80 @@
+# Chimera Community Licence
+
+Version 1.0, effective 25 December 2026
+Copyright (c) 2026 XSignOn Corporation. All rights reserved.
+
+This licence covers the free Chimera download: the ready-to-run container image
+`ghcr.io/xsignon-secure/chimera-community`, the installer, the configuration files and the
+documentation that come with it (together, "the Software"). It does not cover Chimera's source code,
+which XSignOn does not distribute and which stays under XSignOn's proprietary licence.
+
+By installing or using the Software you agree to these terms. If you do not agree, do not install or use it.
+
+## 1. What you may do, free of charge
+
+XSignOn Corporation ("XSignOn") grants you a worldwide, non-exclusive, non-transferable, royalty-free
+licence to:
+
+1. install and run the Software on any number of your own machines, servers or cloud accounts;
+2. use it to protect the systems of your own organisation, for commercial or non-commercial purposes;
+3. change its configuration files and settings, and connect it to your own tools (SIEM, chat, gateways);
+4. make copies for backup, testing and disaster recovery.
+
+"Your organisation" includes your company and the companies it controls or is controlled by.
+
+## 2. Paid features
+
+The Software includes features of Chimera Pro and Enterprise, such as managing more than three decoys
+from one console, bait and persona management and fleet reports. They switch on only with a licence key
+issued by XSignOn. Using them without a valid key, or getting round the key check in any way, is not
+allowed. Everything else, including alerts, incidents and containment, works without a key.
+
+## 3. What you may not do
+
+You may not, and may not help anyone else to:
+
+1. sell, rent, lease or sublicense the Software, or offer it to others as a hosted or managed service,
+   without a separate written agreement with XSignOn (managed security providers: ask us about partner terms);
+2. redistribute the Software or any changed copy of it, except inside your own organisation; point
+   others to XSignOn's official download instead;
+3. decompile, disassemble or reverse engineer the Software, or try to rebuild its source code, except
+   where the law allows it in spite of this restriction;
+4. change, remove or get round the licence key check or the decoy limit;
+5. remove or change copyright, trademark or licence notices;
+6. use the names "Chimera" or "XSignOn" or their logos to suggest XSignOn endorses your product or service.
+
+## 4. Third-party software
+
+The Software contains open-source components, each under its own licence (listed in
+THIRD-PARTY-NOTICES.md, which ships with the download and inside the image at
+`/opt/chimera/THIRD-PARTY-NOTICES.md`). Nothing in this licence limits your rights under those licences.
+
+## 5. Updates and ending this licence
+
+XSignOn may publish new versions under new terms; the terms that came with a version keep applying to
+that version. This licence ends automatically if you break it. When it ends you must stop using the
+Software and delete your copies. Sections 3, 6 and 7 continue after it ends.
+
+## 6. No warranty
+
+THE SOFTWARE IS PROVIDED FREE OF CHARGE "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+A DECEPTION SYSTEM REDUCES RISK BUT DOES NOT STOP EVERY ATTACK; YOU REMAIN RESPONSIBLE FOR YOUR OWN SECURITY.
+
+## 7. Limitation of liability
+
+TO THE EXTENT THE LAW ALLOWS, XSIGNON IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL
+OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR BUSINESS, ARISING FROM THE SOFTWARE OR ITS USE, AND ITS
+TOTAL LIABILITY FOR ANY CLAIM IS LIMITED TO ONE HUNDRED US DOLLARS (USD 100).
+
+## 8. General
+
+This licence is governed by the laws of the State of Texas, USA, without regard to its conflict-of-law
+rules, and disputes belong in the state or federal courts in Collin County, Texas. You must follow the
+export-control and sanctions laws that apply to you. If part of this licence cannot be enforced, the rest
+still applies. This is the whole agreement about the free Software; a signed agreement with XSignOn
+(for example for Pro, Enterprise or a partner programme) takes precedence over it.
+
+Questions, Pro and Enterprise licences, partner terms:
+XSignOn Corporation, 3900 S Stonebridge Dr., Suite 1101, McKinney, TX 75070
+info@xsignon.com · +1 469-897-9399 · xsignon.com

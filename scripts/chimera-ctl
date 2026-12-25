@@ -1,0 +1,557 @@
+#!/bin/bash
+# chimera-ctl: day-to-day control of a Project Chimera install.
+#
+#   sudo chimera-ctl setup     guided menu: connect alerts and security tools, each one tested
+#   sudo chimera-ctl doctor    check that everything is healthy, in plain English
+#   sudo chimera-ctl demo      play a harmless simulated attack and watch it appear
+#   chimera-ctl help           every command
+#
+# Installed to /usr/local/bin by install.sh, which replaces the directory below.
+set -euo pipefail
+
+DIR="${CHIMERA_DIR:-__CHIMERA_DIR__}"
+case "$DIR" in __*) DIR=/opt/chimera ;; esac
+REPO="${CHIMERA_REPO:-xsignon-secure/chimera-community}"
+
+if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[1;32m'; R=$'\033[1;31m'; Y=$'\033[1;33m'; C=$'\033[1;36m'; D=$'\033[2m'; N=$'\033[0m'
+else B=""; G=""; R=""; Y=""; C=""; D=""; N=""; fi
+say() { printf '%s==>%s %s\n' "$C" "$N" "$*"; }
+ok() { printf '  %sOK%s    %s\n' "$G" "$N" "$*"; }
+bad() { printf '  %sFAIL%s  %s\n' "$R" "$N" "$*"; FAILED=1; }
+note() { printf '  %sNOTE%s  %s\n' "$Y" "$N" "$*"; }
+die() { printf '%sxx%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
+FAILED=0
+
+[ -d "$DIR" ] && [ -f "$DIR/docker-compose.yml" ] || die "no Chimera install found in $DIR (set CHIMERA_DIR if it lives elsewhere)"
+cd "$DIR"
+
+need_root() { [ "$(id -u)" -eq 0 ] || die "this needs root: sudo chimera-ctl $*"; }
+tty_ok() { { : </dev/tty; } 2>/dev/null; }
+# Never let a container read the terminal: it would swallow what the user types next.
+dcx() { docker compose exec -T "$@" </dev/null; }
+
+# ------------------------------------------------------------------ .env helpers
+env_get() { grep -m1 "^$1=" .env 2>/dev/null | cut -d= -f2- || true; }
+env_set() {
+  case "$2" in *[[:space:]]*) die "$1 must not contain spaces" ;; esac
+  (umask 077; { grep -v "^$1=" .env || true; echo "$1=$2"; } > .env.tmp) && mv .env.tmp .env
+}
+env_unset() { (umask 077; { grep -v "^$1=" .env || true; } > .env.tmp) && mv .env.tmp .env; }
+gen() { python3 -c "import secrets; print(secrets.token_urlsafe(${1:-24}))"; }
+
+# ask VAR "question" [secret|optional|secret-optional] [default]
+# Reads from the terminal; sets the shell variable VAR. Optional answers may be left empty.
+ask() {
+  local var="$1" q="$2" kind="${3:-}" def="${4:-}" ans hint=""
+  [ -n "$def" ] && hint=" ${D}[${def}]${N}"
+  case "$kind" in *optional*) [ -z "$def" ] && hint=" ${D}(optional, Enter to skip)${N}" ;; esac
+  while :; do
+    if [[ "$kind" == secret* ]]; then
+      read -rsp "  $q$hint: " ans </dev/tty; echo
+    else
+      read -rp "  $q$hint: " ans </dev/tty
+    fi
+    ans="${ans#"${ans%%[![:space:]]*}"}"; ans="${ans%"${ans##*[![:space:]]}"}"
+    [ -z "$ans" ] && ans="$def"
+    if [ -z "$ans" ] && [[ "$kind" != *optional* ]]; then echo "  This one is needed."; continue; fi
+    case "$ans" in *[[:space:]]*) echo "  Please enter it without spaces."; continue ;; esac
+    printf -v "$var" '%s' "$ans"
+    return 0
+  done
+}
+
+# ------------------------------------------------------------------ applying changes safely
+wait_responder() {
+  for _ in $(seq 1 45); do
+    dcx responder python -c \
+      "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9000/healthz',timeout=2)" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# Checks the new settings with the responder's own validation before restarting it, so a typo
+# never takes the dashboard down: on an error the previous settings are put back.
+apply() {
+  local err
+  if ! err=$(docker compose run --rm --no-deps -T --entrypoint python responder -c \
+      "from chimera_responder.config import ResponderSettings; ResponderSettings.from_env()" 2>&1 </dev/null); then
+    cp -p .env.bak .env
+    { printf '%s\n' "$err" | grep -oE '(Value error, )?RESPONDER_[A-Z_]+ [^[]*' \
+        || printf '%s\n' "$err" | tail -2; } | sed 's/^Value error, //; s/^/  /' >&2
+    die "that setting was not accepted, so nothing was changed"
+  fi
+  say "Restarting the responder with the new settings"
+  docker compose up -d --force-recreate --no-deps responder >/dev/null 2>&1
+  wait_responder || die "the responder did not come back; see: chimera-ctl logs responder"
+}
+
+# Commands below need the responder's test and demo modes, added in 1.5.0.
+need_new() {
+  dcx responder python -c "import chimera_responder.selftest" >/dev/null 2>&1 \
+    || die "this needs Chimera 1.5.0 or later (and Chimera running): sudo chimera-ctl update"
+}
+
+run_test() {  # run_test [name]
+  need_new
+  say "Sending a test${1:+ to $1}"
+  dcx responder chimera-responder test "${1:-}" || return 1
+}
+
+# ------------------------------------------------------------------ integrations
+# name|label|group|the .env key whose presence means "connected"
+INTEGRATIONS="
+phone|Phone push alerts (free ntfy app)|Alerts|RESPONDER_NTFY_URL
+slack|Slack|Alerts|RESPONDER_SLACK_WEBHOOK_URL
+discord|Discord|Alerts|RESPONDER_DISCORD_WEBHOOK_URL
+teams|Microsoft Teams|Alerts|RESPONDER_TEAMS_WEBHOOK_URL
+splunk|Splunk|SIEM and logs|RESPONDER_SPLUNK_HEC_URL
+sentinel|Microsoft Sentinel|SIEM and logs|RESPONDER_SENTINEL_DCE_URL
+elastic|Elastic / OpenSearch|SIEM and logs|RESPONDER_ELASTIC_URL
+secops|Google SecOps (Chronicle)|SIEM and logs|RESPONDER_SECOPS_CUSTOMER_ID
+datadog|Datadog|SIEM and logs|RESPONDER_DATADOG_API_KEY
+sumo|Sumo Logic|SIEM and logs|RESPONDER_SUMO_URL
+graylog|Graylog|SIEM and logs|RESPONDER_GRAYLOG_GELF_URL
+loki|Grafana Loki / Grafana Cloud|SIEM and logs|RESPONDER_LOKI_URL
+pagerduty|PagerDuty|Paging and tickets|RESPONDER_PAGERDUTY_ROUTING_KEY
+opsgenie|Opsgenie / Jira Service Management|Paging and tickets|RESPONDER_OPSGENIE_API_KEY
+jira|Jira|Paging and tickets|RESPONDER_JIRA_URL
+"
+# Every .env key each integration owns (removed by disconnect).
+keys_for() {
+  case "$1" in
+    phone) echo RESPONDER_NTFY_URL ;;
+    slack) echo RESPONDER_SLACK_WEBHOOK_URL ;;
+    discord) echo RESPONDER_DISCORD_WEBHOOK_URL ;;
+    teams) echo RESPONDER_TEAMS_WEBHOOK_URL ;;
+    splunk) echo RESPONDER_SPLUNK_HEC_URL RESPONDER_SPLUNK_HEC_TOKEN RESPONDER_SPLUNK_INDEX RESPONDER_SPLUNK_VERIFY_TLS ;;
+    sentinel) echo RESPONDER_SENTINEL_TENANT_ID RESPONDER_SENTINEL_CLIENT_ID RESPONDER_SENTINEL_CLIENT_SECRET \
+      RESPONDER_SENTINEL_DCE_URL RESPONDER_SENTINEL_DCR_ID ;;
+    elastic) echo RESPONDER_ELASTIC_URL RESPONDER_ELASTIC_API_KEY RESPONDER_ELASTIC_USERNAME \
+      RESPONDER_ELASTIC_PASSWORD RESPONDER_ELASTIC_VERIFY_TLS ;;
+    secops) echo RESPONDER_SECOPS_CREDENTIALS_B64 RESPONDER_SECOPS_CUSTOMER_ID RESPONDER_SECOPS_REGION ;;
+    datadog) echo RESPONDER_DATADOG_API_KEY RESPONDER_DATADOG_SITE ;;
+    sumo) echo RESPONDER_SUMO_URL ;;
+    graylog) echo RESPONDER_GRAYLOG_GELF_URL ;;
+    loki) echo RESPONDER_LOKI_URL RESPONDER_LOKI_USERNAME RESPONDER_LOKI_PASSWORD RESPONDER_LOKI_TENANT ;;
+    pagerduty) echo RESPONDER_PAGERDUTY_ROUTING_KEY RESPONDER_PAGERDUTY_URL ;;
+    opsgenie) echo RESPONDER_OPSGENIE_API_KEY RESPONDER_OPSGENIE_URL ;;
+    jira) echo RESPONDER_JIRA_URL RESPONDER_JIRA_EMAIL RESPONDER_JIRA_API_TOKEN RESPONDER_JIRA_PROJECT ;;
+    *) return 1 ;;
+  esac
+}
+test_name() { [ "$1" = phone ] && echo ntfy || echo "$1"; }
+is_connected() { local key; key=$(printf '%s\n' "$INTEGRATIONS" | awk -F'|' -v n="$1" '$1==n {print $4}'); [ -n "$(env_get "$key")" ]; }
+
+# Prompts for one integration's values. Sets VALUES as "KEY=value" lines.
+prompt_for() {
+  VALUES=""
+  put() { [ -n "$2" ] && VALUES+="$1=$2"$'\n'; return 0; }
+  local a b c d e
+  case "$1" in
+    phone)
+      a=$(env_get RESPONDER_NTFY_URL)
+      [ -n "$a" ] || a="https://ntfy.sh/chimera-$(python3 -c 'import secrets; print(secrets.token_hex(12))')"
+      put RESPONDER_NTFY_URL "$a"
+      echo "  Install the free ntfy app (Android or iPhone), tap +, and subscribe to:"
+      echo "    ${B}${a}${N}"
+      echo "  Keep that address private: anyone who knows it can read your alerts." ;;
+    slack)
+      echo "  In Slack: Apps > Incoming Webhooks > Add to a channel, then copy the webhook URL."
+      ask a "Slack webhook URL" secret; put RESPONDER_SLACK_WEBHOOK_URL "$a" ;;
+    discord)
+      echo "  In Discord: channel settings > Integrations > Webhooks > New Webhook > Copy URL."
+      ask a "Discord webhook URL" secret; put RESPONDER_DISCORD_WEBHOOK_URL "$a" ;;
+    teams)
+      echo "  In Teams: the channel's ... menu > Workflows > 'Post to a channel when a webhook request is"
+      echo "  received', then copy the URL it gives you."
+      ask a "Teams workflow URL" secret; put RESPONDER_TEAMS_WEBHOOK_URL "$a" ;;
+    splunk)
+      echo "  In Splunk: Settings > Data inputs > HTTP Event Collector > New Token. Install the free"
+      echo "  Chimera app (integrations/splunk) for dashboards and alerts."
+      ask a "HEC URL, e.g. https://splunk.example.com:8088"; put RESPONDER_SPLUNK_HEC_URL "$a"
+      ask b "HEC token" secret; put RESPONDER_SPLUNK_HEC_TOKEN "$b"
+      ask c "Index" optional "$(env_get RESPONDER_SPLUNK_INDEX)"; put RESPONDER_SPLUNK_INDEX "$c" ;;
+    sentinel)
+      echo "  Deploy integrations/sentinel/azuredeploy.json first; its Outputs tab shows these values."
+      ask a "Tenant ID"; put RESPONDER_SENTINEL_TENANT_ID "$a"
+      ask b "App (client) ID"; put RESPONDER_SENTINEL_CLIENT_ID "$b"
+      ask c "Client secret" secret; put RESPONDER_SENTINEL_CLIENT_SECRET "$c"
+      ask d "Data collection endpoint URL"; put RESPONDER_SENTINEL_DCE_URL "$d"
+      ask e "Data collection rule immutable ID (dcr-...)"; put RESPONDER_SENTINEL_DCR_ID "$e" ;;
+    elastic)
+      echo "  Works with Elasticsearch, Elastic Cloud and OpenSearch. Detection rules: integrations/elastic."
+      ask a "URL, e.g. https://my-deployment.es.example.com:9243"; put RESPONDER_ELASTIC_URL "$a"
+      ask b "API key (Enter to use a username and password instead)" secret-optional; put RESPONDER_ELASTIC_API_KEY "$b"
+      if [ -z "$b" ]; then
+        ask c "Username"; put RESPONDER_ELASTIC_USERNAME "$c"
+        ask d "Password" secret; put RESPONDER_ELASTIC_PASSWORD "$d"
+      fi ;;
+    secops)
+      echo "  You need the ingestion service-account key file (JSON) and your SecOps customer ID."
+      while :; do
+        ask a "Path to the key file on this server, e.g. /root/secops.json"
+        [ -r "$a" ] && break; echo "  Cannot read $a."
+      done
+      put RESPONDER_SECOPS_CREDENTIALS_B64 "$(base64 -w0 < "$a")"
+      ask b "Customer ID"; put RESPONDER_SECOPS_CUSTOMER_ID "$b"
+      ask c "Region, e.g. europe (Enter for the US)" optional; put RESPONDER_SECOPS_REGION "$c" ;;
+    datadog)
+      echo "  In Datadog: Organization Settings > API Keys."
+      ask a "API key" secret; put RESPONDER_DATADOG_API_KEY "$a"
+      ask b "Site (datadoghq.com, datadoghq.eu, us3.datadoghq.com ...)" "" "$(env_get RESPONDER_DATADOG_SITE | grep . || echo datadoghq.com)"
+      put RESPONDER_DATADOG_SITE "$b" ;;
+    sumo)
+      echo "  In Sumo Logic: Manage Data > Collection > Hosted Collector > HTTP Logs & Metrics source."
+      ask a "HTTP source URL" secret; put RESPONDER_SUMO_URL "$a" ;;
+    graylog)
+      echo "  In Graylog: System > Inputs > launch a GELF HTTP input (port 12201)."
+      ask a "GELF HTTP URL, e.g. http://graylog.example.com:12201"; put RESPONDER_GRAYLOG_GELF_URL "$a" ;;
+    loki)
+      echo "  Grafana Cloud: your stack's Loki details page shows the URL, user and a token."
+      ask a "Loki URL, e.g. https://logs-prod-012.grafana.net"; put RESPONDER_LOKI_URL "$a"
+      ask b "User (Grafana Cloud only)" optional; put RESPONDER_LOKI_USERNAME "$b"
+      if [ -n "$b" ]; then ask c "Token" secret; put RESPONDER_LOKI_PASSWORD "$c"; fi ;;
+    pagerduty)
+      echo "  In PagerDuty: Service > Integrations > Add 'Events API V2', copy the Integration Key."
+      ask a "Integration key" secret; put RESPONDER_PAGERDUTY_ROUTING_KEY "$a"
+      ask b "EU account? (y/N)" optional
+      if [[ "$b" == [yY]* ]]; then put RESPONDER_PAGERDUTY_URL https://events.eu.pagerduty.com; fi ;;
+    opsgenie)
+      echo "  In Opsgenie: Teams > your team > Integrations > Add 'API', copy its key."
+      ask a "API key" secret; put RESPONDER_OPSGENIE_API_KEY "$a"
+      ask b "EU account? (y/N)" optional
+      if [[ "$b" == [yY]* ]]; then put RESPONDER_OPSGENIE_URL https://api.eu.opsgenie.com; fi ;;
+    jira)
+      echo "  Jira Cloud: an API token from id.atlassian.com > Security. Data Center: a personal access token."
+      ask a "Jira URL, e.g. https://acme.atlassian.net"; put RESPONDER_JIRA_URL "$a"
+      ask b "Account email (Jira Cloud; Enter for Data Center)" optional; put RESPONDER_JIRA_EMAIL "$b"
+      ask c "API token" secret; put RESPONDER_JIRA_API_TOKEN "$c"
+      ask d "Project key, e.g. SEC"; put RESPONDER_JIRA_PROJECT "$d" ;;
+    *) return 1 ;;
+  esac
+}
+
+connect() {
+  local name="${1:-}" key line
+  [ -n "$name" ] || die "usage: chimera-ctl connect <name>   (see: chimera-ctl integrations)"
+  keys_for "$name" >/dev/null || die "unknown integration '$name' (see: chimera-ctl integrations)"
+  tty_ok || die "connect asks questions, so run it in a terminal"
+  echo; say "Connecting $(printf '%s\n' "$INTEGRATIONS" | awk -F'|' -v n="$name" '$1==n {print $2}')"
+  prompt_for "$name"
+  cp -p .env .env.bak
+  for key in $(keys_for "$name"); do env_unset "$key"; done
+  while IFS= read -r line; do [ -n "$line" ] && env_set "${line%%=*}" "${line#*=}"; done <<< "$VALUES"
+  apply
+  if run_test "$(test_name "$name")"; then
+    say "${G}Connected.${N} Every attack is now sent there too."
+  else
+    printf '%s!!%s The settings are saved, but the test did not get through (see above). Fix the value with\n' "$Y" "$N"
+    echo "   sudo chimera-ctl connect $name, or remove it with sudo chimera-ctl disconnect $name."
+  fi
+  rm -f .env.bak
+}
+
+disconnect() {
+  local name="${1:-}" key
+  keys_for "$name" >/dev/null || die "usage: chimera-ctl disconnect <name>   (see: chimera-ctl integrations)"
+  cp -p .env .env.bak
+  for key in $(keys_for "$name"); do env_unset "$key"; done
+  apply; rm -f .env.bak
+  say "Disconnected $name."
+}
+
+list_integrations() {
+  local group="" name label grp key mark
+  while IFS='|' read -r name label grp key; do
+    [ -n "$name" ] || continue
+    [ "$grp" = "$group" ] || { group="$grp"; printf '\n %s%s%s\n' "$B" "$group" "$N"; }
+    if [ -n "$(env_get "$key")" ]; then mark="${G}connected${N}"; else mark="${D}-${N}"; fi
+    printf '   %-11s %-38s %s\n' "$name" "$label" "$mark"
+  done <<< "$INTEGRATIONS"
+  echo
+}
+
+set_mode() {
+  local m="${1:-}"
+  case "$m" in
+    approve | dry_run | auto) ;;
+    *) die "usage: chimera-ctl mode approve|dry_run|auto" ;;
+  esac
+  cp -p .env .env.bak; env_set RESPONDER_MODE "$m"; apply; rm -f .env.bak
+  say "Response mode is now $m."
+}
+
+mode_menu() {
+  local cur a
+  cur=$(env_get RESPONDER_MODE); cur="${cur:-dry_run}"
+  echo
+  echo "  How should Chimera respond when an attacker is caught? (now: ${B}${cur}${N})"
+  echo "   1) approve   alert you, and block the attacker when you click Approve (recommended)"
+  echo "   2) dry_run   alert you and record what it would have done, never block anything"
+  echo "   3) auto      block high-severity attackers immediately, then tell you"
+  read -rp "  Choose 1-3 (Enter keeps $cur): " a </dev/tty
+  case "$a" in 1) set_mode approve ;; 2) set_mode dry_run ;; 3) set_mode auto ;; *) ;; esac
+}
+
+setup() {
+  need_root setup
+  tty_ok || die "setup is interactive, so run it in a terminal: sudo chimera-ctl setup"
+  local names=() n=0 name label grp key group="" mark choice
+  while :; do
+    names=(); n=0; group=""
+    printf '\n%sChimera setup%s: pick what to connect. Each one is tested as soon as you add it.\n' "$B" "$N"
+    while IFS='|' read -r name label grp key; do
+      [ -n "$name" ] || continue
+      [ "$grp" = "$group" ] || { group="$grp"; printf '\n %s%s%s\n' "$B" "$group" "$N"; }
+      n=$((n + 1)); names+=("$name")
+      if [ -n "$(env_get "$key")" ]; then mark="${G}connected${N}"; else mark=""; fi
+      printf '  %2d) %-38s %s\n' "$n" "$label" "$mark"
+    done <<< "$INTEGRATIONS"
+    printf '\n %sMore%s\n' "$B" "$N"
+    printf '   t) Send a test to everything connected\n'
+    printf '   m) Response mode (now: %s)\n' "$(env_get RESPONDER_MODE | grep . || echo dry_run)"
+    printf '   d) Run a safe demo attack\n'
+    printf '   q) Done\n\n'
+    read -rp "Choose: " choice </dev/tty || break
+    case "$choice" in
+      q | Q | "") break ;;
+      t | T) run_test || true ;;
+      m | M) mode_menu ;;
+      d | D) demo ;;
+      *[!0-9]*) echo "Pick a number or letter from the list." ;;
+      *)
+        if [ "$choice" -ge 1 ] && [ "$choice" -le "$n" ]; then
+          name="${names[$((choice - 1))]}"
+          if is_connected "$name"; then
+            read -rp "  $name is connected. r) replace its settings  x) disconnect  Enter) back: " key </dev/tty
+            case "$key" in r | R) (connect "$name") || true ;; x | X) (disconnect "$name") || true ;; esac
+          else
+            (connect "$name") || true
+          fi
+        else
+          echo "Pick a number from the list."
+        fi ;;
+    esac
+  done
+  echo; say "All set. Change anything later with: sudo chimera-ctl setup"
+}
+
+# ------------------------------------------------------------------ health
+doctor() {
+  need_root doctor
+  local port img url state svc mt metrics
+  port=$(env_get CHIMERA_PUBLIC_PORT); port="${port:-8000}"
+  printf '\n%sChimera health check%s (%s)\n\n' "$B" "$N" "$DIR"
+  if systemctl is-active --quiet chimera 2>/dev/null; then ok "service is running and starts on boot"
+  else bad "the chimera service is not running: sudo chimera-ctl restart"; fi
+  for svc in ingress honeypot responder; do
+    state=$(docker compose ps -a --format '{{.State}} {{.Health}}' "$svc" 2>/dev/null | head -1)
+    case "$state" in
+      "running healthy" | "running ") ok "$svc container is up" ;;
+      "running starting") note "$svc container is starting" ;;
+      "") bad "$svc container does not exist: sudo chimera-ctl restart" ;;
+      *) bad "$svc container is ${state}: see chimera-ctl logs $svc" ;;
+    esac
+  done
+  if [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' -X POST "http://127.0.0.1:${port}/mcp" 2>/dev/null)" != 000 ]; then
+    ok "decoy answers on port $port"
+  else
+    bad "decoy does not answer on port $port"
+  fi
+  img=$(env_get CHIMERA_IMAGE)
+  case "$img" in
+    *@sha256:*) ok "running the signature-verified image ${img##*/}" ;;
+    "") note "image signature not pinned (built from source, or CHIMERA_VERIFY=no)" ;;
+    *) note "image is not pinned to a verified digest" ;;
+  esac
+  url=$(grep -m1 '^Dashboard:' ACCESS.txt 2>/dev/null | sed 's/^Dashboard: *//')
+  case "$url" in
+    https://*) ok "dashboard link: $url" ;;
+    "") note "dashboard link not written yet: sudo chimera-ctl restart" ;;
+    *) note "dashboard is local only: $url" ;;
+  esac
+  mt=$(env_get RESPONDER_METRICS_TOKEN)
+  metrics=$(dcx responder python -c "
+import urllib.request,sys
+r=urllib.request.Request('http://127.0.0.1:9000/metrics',headers={'Authorization':'Bearer '+sys.argv[1]})
+print(urllib.request.urlopen(r,timeout=5).read().decode())" "$mt" 2>/dev/null || true)
+  case "$(printf '%s\n' "$metrics" | awk '$1=="chimera_sensor_up" {print $2}')" in
+    1) ok "honeypot is sending heartbeats to the responder" ;;
+    0) bad "honeypot heartbeats stopped: see chimera-ctl logs honeypot" ;;
+    -1) note "no heartbeat yet (normal for the first minute after a start)" ;;
+    *) note "could not read the responder's metrics" ;;
+  esac
+  local name line sent failed dropped any=0
+  while read -r line; do
+    name=$(printf '%s' "$line" | sed -n 's/.*siem="\([a-z]*\)".*/\1/p'); [ -n "$name" ] || continue
+    any=1
+    sent=$(printf '%s\n' "$metrics" | awk -v n="chimera_siem_sent{siem=\"$name\"}" '$1==n {print $2}')
+    failed=$(printf '%s\n' "$metrics" | awk -v n="chimera_siem_failures{siem=\"$name\"}" '$1==n {print $2}')
+    dropped=$(printf '%s\n' "$metrics" | awk -v n="chimera_siem_dropped{siem=\"$name\"}" '$1==n {print $2}')
+    if [ "${failed:-0}" != 0 ]; then bad "$name: deliveries are failing and being retried (test it: sudo chimera-ctl test $name)"
+    elif [ "${dropped:-0}" != 0 ]; then note "$name: ${dropped} records were dropped while it was unreachable"
+    else ok "$name: ${sent:-0} records delivered, none failing"; fi
+  done < <(printf '%s\n' "$metrics" | grep '^chimera_siem_queued{' || true)
+  [ "$any" = 1 ] || note "no SIEM or ticketing tool connected (optional): sudo chimera-ctl setup"
+  local free
+  free=$(df -Pm "$DIR" | awk 'NR==2 {print $4}')
+  if [ "${free:-0}" -lt 1024 ]; then bad "only ${free} MB disk free"; else ok "$((free / 1024)) GB disk free"; fi
+  echo
+  note "attackers must reach TCP $port from outside: allow it in your cloud firewall"
+  note "(AWS security group, Azure NSG, GCP firewall rule, Oracle security list). Keep 9000 closed."
+  echo
+  if [ "$FAILED" = 0 ]; then say "${G}Everything looks healthy.${N}"; else say "${R}Some checks failed${N} (see above)."; return 1; fi
+}
+
+demo() {
+  local yes="${1:-}" net img
+  need_root demo
+  if [ "$yes" != "-y" ] && [ "$yes" != "--yes" ]; then
+    tty_ok || die "add -y to run the demo without a terminal"
+    echo
+    echo "  The demo plays a harmless fake attacker against your decoy: it lists the tools and asks for"
+    echo "  passwords and cloud keys. You will see a real incident on the dashboard and get the same"
+    echo "  alerts (Slack, phone, PagerDuty, Jira...) a real attack would send. Nothing is blocked, because"
+    echo "  the demo runs from inside Chimera's own network, which is never isolated."
+    read -rp "  Run it now? [Y/n] " yes </dev/tty
+    case "$yes" in n | N | no) return 0 ;; esac
+  fi
+  net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' \
+    "$(docker compose ps -q ingress)" 2>/dev/null | tr ' ' '\n' | grep '_edge$' | head -1)
+  [ -n "$net" ] || die "Chimera is not running: sudo chimera-ctl restart"
+  need_new
+  img=$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q honeypot)")
+  docker run --rm --network "$net" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    --tmpfs /tmp:size=16m "$img" demo --url "http://$(env_get CHIMERA_NET_PREFIX | grep . || echo 172.30).0.2:8080/mcp"
+  sleep 3
+  say "Open the dashboard to see the incident (client: chimera-demo): sudo chimera-ctl access"
+}
+
+# ------------------------------------------------------------------ everything else
+password() {
+  need_root password
+  local pw; pw=$(gen)
+  cp -p .env .env.bak; env_set RESPONDER_ADMIN_PASSWORD "$pw"; apply; rm -f .env.bak
+  [ -f ACCESS.txt ] && (umask 077; sed "s|^Password: .*|Password:  $pw|" ACCESS.txt > ACCESS.tmp && mv ACCESS.tmp ACCESS.txt)
+  say "New dashboard password (user admin): $pw"
+}
+
+volume_of() { docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$(docker compose ps -aq "$1")"; }
+
+backup() {
+  need_root backup
+  local out="${1:-/root/chimera-backup-$(date -u +%Y%m%d-%H%M%S).tar.gz}" h r tmp
+  h=$(volume_of honeypot); r=$(volume_of responder)
+  [ -d "$h" ] && [ -d "$r" ] || die "could not find Chimera's data volumes (is it installed and started?)"
+  tmp=$(mktemp -d)
+  cp -p .env "$tmp/.env"
+  cp -a "$h" "$tmp/honeypot-data"; cp -a "$r" "$tmp/responder-data"
+  (umask 077; tar -czf "$out" -C "$tmp" .env honeypot-data responder-data)
+  rm -rf "$tmp"
+  say "Backup written to $out (it holds your secrets: keep it private)"
+}
+
+restore() {
+  need_root restore
+  local file="${1:-}" tmp h r
+  [ -r "$file" ] || die "usage: sudo chimera-ctl restore /path/to/chimera-backup.tar.gz"
+  h=$(volume_of honeypot); r=$(volume_of responder)
+  [ -d "$h" ] && [ -d "$r" ] || die "could not find Chimera's data volumes (is it installed?)"
+  tmp=$(mktemp -d)
+  tar -xzf "$file" -C "$tmp"
+  [ -f "$tmp/.env" ] && [ -d "$tmp/honeypot-data" ] && [ -d "$tmp/responder-data" ] || die "$file is not a Chimera backup"
+  systemctl stop chimera 2>/dev/null || docker compose stop >/dev/null 2>&1
+  cp -p "$tmp/.env" .env
+  find "$h" "$r" -mindepth 1 -delete
+  cp -a "$tmp/honeypot-data/." "$h/"; cp -a "$tmp/responder-data/." "$r/"
+  rm -rf "$tmp"
+  systemctl start chimera 2>/dev/null || docker compose up -d >/dev/null 2>&1
+  say "Restored from $file."
+}
+
+edge() {  # values to paste into the Cloudflare "Deploy to Cloudflare" form for edge decoys
+  local url secret
+  url=$(sed -n 's/^Dashboard: *//p' ACCESS.txt 2>/dev/null | head -1)
+  secret=$(env_get CHIMERA_WEBHOOK_SECRET)
+  [ -n "$secret" ] || die "no CHIMERA_WEBHOOK_SECRET in $DIR/.env; is Chimera installed here?"
+  say "Free edge decoys on Cloudflare Workers"
+  printf '  1. Edge decoys are not part of the free download yet: ask info@xsignon.com for the Cloudflare Worker,\n'
+  printf '     then deploy it with these values.\n'
+  printf '  2. Fill in these values:\n\n'
+  case "$url" in
+    https://*) printf '     RESPONDER_URL     %s/api/alerts\n' "${url%/}" ;;
+    *) printf '     RESPONDER_URL     (needs a public HTTPS address for this responder; see below)\n' ;;
+  esac
+  printf '     RESPONDER_SECRET  %s\n' "$secret"
+  printf '     CANARY_SECRET     %s   (use the same one on every edge decoy)\n\n' "$(gen 32)"
+  case "$url" in
+    *trycloudflare.com*) note "Your dashboard uses a free quick tunnel, whose address changes when Chimera restarts. Edge decoys then log to Cloudflare only until you update RESPONDER_URL. A named Cloudflare Tunnel keeps it fixed." ;;
+    https://*) ;;
+    *) note "Turn on the dashboard tunnel (reinstall with CHIMERA_TUNNEL=yes) or publish the responder over HTTPS, then run this again." ;;
+  esac
+  note "Keep RESPONDER_SECRET private: it lets the holder send alerts to this responder."
+}
+
+usage() {
+  cat <<EOF
+${B}chimera-ctl${N}: manage Project Chimera ($DIR)
+
+ ${B}Getting started${N}
+  setup                 guided menu: connect alerts and security tools (each one tested)
+  doctor                health check in plain English
+  demo [-y]             harmless simulated attack, to see Chimera work end to end
+  access                dashboard link and password
+  bait [--format F]     ready-to-plant .mcp.json that points at the decoy (claude|cursor|vscode)
+  edge                  values for free Cloudflare edge decoys (one-click deploy)
+
+ ${B}Integrations${N}
+  integrations          list everything Chimera can connect to, and what is connected
+  connect NAME          connect one, e.g. connect slack, connect splunk
+  disconnect NAME       remove one
+  test [NAME]           send a test record to everything connected (or one)
+  phone                 free phone push alerts (same as: connect phone)
+  mode approve|dry_run|auto
+                        how attackers are handled (approve = one click, the default)
+
+ ${B}Running it${N}
+  status | logs [service] | restart | update | password | version
+  backup [file] | restore FILE | uninstall
+EOF
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  setup) setup ;;
+  doctor | check) doctor ;;
+  demo) demo "${1:-}" ;;
+  integrations | list) list_integrations ;;
+  connect) need_root connect; connect "${1:-}" ;;
+  disconnect) need_root disconnect; disconnect "${1:-}" ;;
+  test) need_root test; run_test "$(test_name "${1:-}")" ;;
+  mode) need_root mode; set_mode "${1:-}" ;;
+  phone) need_root phone; connect phone ;;
+  status) docker compose ps ;;
+  logs) docker compose logs --tail=100 -f "$@" ;;
+  access) cat ACCESS.txt ;;
+  bait) dcx honeypot chimera bait "$@" ;;
+  edge) need_root edge; edge ;;
+  restart) need_root restart; systemctl restart chimera; say "Restarted." ;;
+  password) password ;;
+  backup) backup "${1:-}" ;;
+  restore) restore "${1:-}" ;;
+  version) dcx honeypot chimera --version ;;
+  update)
+    need_root update
+    curl -fsSL "https://raw.githubusercontent.com/$REPO/main/install.sh" \
+      | CHIMERA_DIR="$DIR" CHIMERA_NONINTERACTIVE=1 \
+        CHIMERA_TUNNEL="$([ -f docker-compose.override.yml ] && echo yes || echo no)" bash ;;
+  uninstall)
+    need_root uninstall
+    read -rp "Remove Chimera and delete its recorded events? [y/N] " a </dev/tty; [ "$a" = y ] || exit 1
+    systemctl disable --now chimera; docker compose down -v
+    rm -f /etc/systemd/system/chimera.service /usr/local/bin/chimera-ctl
+    echo "Removed. Configuration and code remain in $DIR (delete it to finish)." ;;
+  help | -h | --help) usage ;;
+  *) usage; exit 1 ;;
+esac

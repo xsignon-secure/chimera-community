@@ -1,0 +1,7 @@
+name = "chimera-mcp-guard"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+CHIMERA_URL = "https://chimera.example.com"   # your Chimera decision service
+REAL_MCP_URL = "https://mcp.example.com"      # your real MCP server

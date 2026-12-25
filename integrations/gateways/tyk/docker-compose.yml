@@ -1,0 +1,12 @@
+services:
+  redis:
+    image: redis:7-alpine
+  tyk:
+    image: tykio/tyk-gateway:v5.3
+    ports: ["18090:8080"]
+    depends_on: [redis]
+    volumes:
+      - ./tyk.conf:/opt/tyk-gateway/tyk.conf:ro
+      - ./apps:/opt/tyk-gateway/apps:ro
+      - ./middleware:/opt/tyk-gateway/middleware:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]

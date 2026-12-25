@@ -1,0 +1,11 @@
+<RaiseFault name="RF-Chimera">
+  <FaultResponse>
+    <Set>
+      <StatusCode>{chimera.status}</StatusCode>
+      <Headers>
+        <Header name="Content-Type">{chimera.contentType}</Header>
+      </Headers>
+      <Payload contentType="application/json">{chimera.body}</Payload>
+    </Set>
+  </FaultResponse>
+</RaiseFault>

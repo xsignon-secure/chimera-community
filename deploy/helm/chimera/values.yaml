@@ -1,0 +1,63 @@
+# Explicit enablement for the inline gateway lab with mock upstreams.
+labGateway:
+  enabled: false
+
+image:
+  repository: ghcr.io/xsignon-secure/chimera-community   # the free image; or your own build
+  tag: "2.5.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 3            # copies share approvals and "send to decoy" decisions through Redis
+
+# Shared keys: every copy must use the same ones so decoy data and canary checks stay consistent.
+# Leave empty and the chart generates them once (kept across upgrades).
+secrets:
+  seed: ""
+  canarySecret: ""
+  adminToken: ""            # bearer token for /_chimera/approvals (list and approve held calls)
+  existingSecret: ""        # or your own Secret with keys: seed, canarySecret, adminToken
+
+redis:
+  enabled: true             # small in-cluster Redis; set false and fill externalUrl to use your own
+  image: redis:7-alpine
+  externalUrl: ""           # e.g. rediss://:password@redis.example.com:6379/0
+
+auditLog:                   # optional: every event, in batches, off the hot path
+  postgresUrl: ""           # postgresql://user:pass@host:5432/db
+  elasticUrl: ""            # https://user:pass@host:9200/chimera-events
+
+# Decoys apart from the firewall: suspicious agents are answered by a separate Chimera decoy deployment, so
+# attacker traffic never runs inside the firewall pods. false = the decoy built into each firewall pod.
+separateDecoy:
+  enabled: false
+  replicas: 1
+
+requireCapability: true     # Require a capability token scoped to the tool and a signed agent identity.
+
+# Addresses of your gateway or mesh proxies (CIDRs). Only these may tell Chimera the agent's address
+# (X-Chimera-Client-IP, x-envoy-external-address, X-Forwarded-For). Empty: agents are logged as the gateway's address.
+trustedProxies: []          # e.g. ["10.0.0.0/8"] for an in-cluster gateway
+
+# Optional shared secret: the decision service then answers only requests that carry it in the
+# X-Chimera-Gateway-Token header, so agents that reach the service directly cannot ask whether they were caught.
+# Set the same value in your gateway plugin. Kept in the chart's Secret when set.
+gatewayToken: ""
+
+# Firewall policy: risk tier per tool, what each tier does, and per-agent allow lists.
+policy:
+  tools: {}                 # issue_refund: external
+  actions: {}               # external: approve   (allow | dry_run | approve | decoy)
+  agents: {}                # hr-bot: [get_employee, list_holidays]
+  behavior: {}              # mode: alert (default) | decoy | off; learning_days: 7; min_calls: 50 (see the guide)
+
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {memory: 512Mi}
+
+autoscaling:
+  enabled: false
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+extraEnv: []                # more CHIMERA_* settings, e.g. [{name: CHIMERA_SENSOR_NAME, value: prod-mcp}]

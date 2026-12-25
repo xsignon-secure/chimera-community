@@ -1,0 +1,37 @@
+# Chimera for Istio (and other Envoy-based meshes). Istio drives Envoy's ext_authz filter, the same filter
+# tested in ../envoy (5/5 checks in Docker). This file was NOT run on a live Istio cluster.
+#
+# 1) Register Chimera as an external authorizer: merge into your IstioOperator / istio ConfigMap (meshConfig).
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  meshConfig:
+    extensionProviders:
+    - name: chimera
+      envoyExtAuthzHttp:
+        service: chimera.chimera.svc.cluster.local       # the Chimera decision service (see deploy/helm)
+        port: 8080
+        pathPrefix: /v1/forward
+        timeout: 0.5s
+        failOpen: false                                  # Chimera down: refuse
+        includeRequestBodyInCheck: {maxRequestBytes: 524288, allowPartialMessage: false}
+        includeRequestHeadersInCheck: [authorization, x-agent-id, accept, user-agent, x-envoy-external-address, content-type]
+        headersToUpstreamOnAllow: [x-chimera-decision]
+        headersToDownstreamOnDeny: [content-type]           # never x-chimera-*: the agent must not learn it was caught
+---
+# 2) Send every request to your MCP server through Chimera.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: chimera-mcp, namespace: mcp}             # namespace of your MCP server
+spec:
+  selector: {matchLabels: {app: mcp-server}}              # labels of your MCP server pods
+  action: CUSTOM
+  provider: {name: chimera}
+  rules: [{}]  # Every request on the selected workload is subject to external authorization.
+# What agents see under Istio:
+#   allowed          -> reaches the MCP server
+#   needs approval   -> 403 with Chimera's "needs approval" message
+#   hidden instruction / stolen pass -> refused with Chimera's decoy reply as a 403 (Istio cannot re-route a
+#                       call to the decoy; for full decoy routing use the plain Envoy config in ../envoy as an
+#                       ingress gateway in front of the MCP server)
+#   Chimera down     -> all requests refused (failOpen: false).

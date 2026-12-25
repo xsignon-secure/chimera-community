@@ -1,0 +1,23 @@
+# Chimera for Traefik (v3.4+): forwardAuth sends each MCP request, body included, to Chimera.
+# 2xx = allowed. Anything else (needs approval, refused, decoy) is returned to the agent as Chimera wrote it.
+# Limits, honestly: Traefik cannot re-route a call to the decoy after auth, so hostile sessions are blocked
+# instead of answered by the decoy; and if Chimera is unreachable Traefik refuses every request (fail closed).
+http:
+  routers:
+    mcp:
+      rule: "Path(`/mcp`) || Path(`/mcp/`)"
+      entryPoints: [web]
+      middlewares: [chimera]
+      service: real-mcp
+  middlewares:
+    chimera:
+      forwardAuth:
+        address: "http://host.docker.internal:18080/v1/forward/mcp"   # your Chimera decision service
+        forwardBody: true
+        maxBodySize: 524288
+        authRequestHeaders: ["X-Agent-ID", "Authorization", "Accept", "Content-Type", "User-Agent"]
+        authResponseHeaders: ["X-Chimera-Decision"]
+  services:
+    real-mcp:
+      loadBalancer:
+        servers: [{url: "http://host.docker.internal:18081"}]          # your real MCP server

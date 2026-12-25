@@ -1,0 +1,13 @@
+services:
+  kong:
+    image: kong:3.8
+    ports: ["18090:8000"]
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PLUGINS: bundled,chimera
+      KONG_LUA_PACKAGE_PATH: /plugins/?.lua;;
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_NGINX_HTTP_CLIENT_BODY_BUFFER_SIZE: 512k   # keep MCP bodies in memory so the plugin can read them
+    volumes: ["./kong.yml:/kong/kong.yml:ro", "./kong-plugin:/plugins/kong/plugins/chimera:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]

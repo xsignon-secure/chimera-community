@@ -1,0 +1,5 @@
+routes:
+  - uri: /mcp*
+    upstream: {type: roundrobin, nodes: {"host.docker.internal:18081": 1}}   # your real MCP server
+    plugins: {chimera: {url: "http://host.docker.internal:18080"}}          # your Chimera decision service
+#END

@@ -1,0 +1,12 @@
+{
+  "version": 3,
+  "port": 8080,
+  "endpoints": [{
+    "endpoint": "/mcp", "method": "POST", "output_encoding": "no-op", "input_headers": ["*"],
+    "backend": [{
+      "host": ["http://host.docker.internal:18081"], "url_pattern": "/mcp", "encoding": "no-op",
+      "extra_config": {"modifier/lua-backend": {
+        "sources": ["/etc/krakend/chimera.lua"], "pre": "chimera_check(request.load())", "allow_open_libs": true}}
+    }]
+  }]
+}

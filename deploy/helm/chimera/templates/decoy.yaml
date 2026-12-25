@@ -1,0 +1,37 @@
+{{- if .Values.separateDecoy.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "chimera.name" . }}-decoy
+spec:
+  replicas: {{ .Values.separateDecoy.replicas }}
+  selector: {matchLabels: {app.kubernetes.io/name: chimera-decoy, app.kubernetes.io/instance: {{ .Release.Name }}}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: chimera-decoy, app.kubernetes.io/instance: {{ .Release.Name }}}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: decoy
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        args: ["serve"]
+        ports: [{name: http, containerPort: 8000}]
+        env:
+        - {name: CHIMERA_SYNTHETIC_ONLY, value: "true"}
+        - {name: CHIMERA_HOST, value: "0.0.0.0"}
+        - {name: CHIMERA_SEED, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: seed}}}
+        - {name: CHIMERA_CANARY_SECRET, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: canarySecret}}}
+        readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+        resources: {{- toYaml .Values.resources | nindent 10 }}
+        securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: data, mountPath: /data}, {name: tmp, mountPath: /tmp}]
+      volumes: [{name: data, emptyDir: {}}, {name: tmp, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "chimera.name" . }}-decoy
+spec:
+  selector: {app.kubernetes.io/name: chimera-decoy, app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports: [{name: http, port: 8000, targetPort: http}]
+{{- end }}

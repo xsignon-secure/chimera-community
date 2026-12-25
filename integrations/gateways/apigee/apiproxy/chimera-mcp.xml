@@ -1,0 +1,3 @@
+<APIProxy name="chimera-mcp">
+  <Description>MCP endpoint guarded by Chimera (allow / hold / decoy)</Description>
+</APIProxy>

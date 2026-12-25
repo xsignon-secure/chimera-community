@@ -1,0 +1,3 @@
+<TargetEndpoint name="default">
+  <HTTPTargetConnection><URL>https://mcp.example.com/mcp</URL></HTTPTargetConnection>  <!-- your real MCP server -->
+</TargetEndpoint>

@@ -1,0 +1,87 @@
+{
+  "index_patterns": [
+    "logs-chimera.honeypot-*"
+  ],
+  "data_stream": {},
+  "priority": 200,
+  "template": {
+    "settings": {
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {
+          "strings_as_keywords": {
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword"
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "message": {
+          "type": "text"
+        },
+        "source": {
+          "properties": {
+            "ip": {
+              "type": "ip"
+            },
+            "port": {
+              "type": "long"
+            }
+          }
+        },
+        "related": {
+          "properties": {
+            "ip": {
+              "type": "ip"
+            },
+            "hosts": {
+              "type": "keyword"
+            }
+          }
+        },
+        "event": {
+          "properties": {
+            "severity": {
+              "type": "long"
+            },
+            "url": {
+              "type": "keyword"
+            }
+          }
+        },
+        "chimera": {
+          "properties": {
+            "src_ip": {
+              "type": "ip"
+            },
+            "src_port": {
+              "type": "long"
+            },
+            "event_count": {
+              "type": "long"
+            },
+            "first_seen": {
+              "type": "date"
+            },
+            "message": {
+              "type": "text"
+            },
+            "arguments": {
+              "type": "text"
+            }
+          }
+        }
+      }
+    }
+  },
+  "_meta": {
+    "description": "Chimera MCP honeypot records (ECS)"
+  }
+}

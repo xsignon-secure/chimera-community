@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "2.0.0",
+  "info": {
+    "title": "Chimera Honeypot",
+    "id": {
+      "group": null,
+      "name": "chimera_honeypot",
+      "version": "1.4.0"
+    },
+    "author": [
+      {
+        "name": "XSignOn",
+        "email": null,
+        "company": "XSignOn"
+      }
+    ],
+    "releaseDate": null,
+    "description": "Dashboards, CIM mapping and alerts for Chimera, the MCP honeypot that traps hijacked AI agents.",
+    "classification": {
+      "intendedAudience": "Security",
+      "categories": [
+        "Security, Fraud & Compliance"
+      ],
+      "developmentStatus": "Production/Stable"
+    },
+    "commonInformationModels": {
+      "Intrusion Detection": ">=4.0.0"
+    },
+    "license": {
+      "name": "Proprietary (XSignOn Corporation)",
+      "text": "LICENSE",
+      "uri": "https://xsignon.com"
+    },
+    "privacyPolicy": {
+      "name": null,
+      "text": null,
+      "uri": null
+    },
+    "releaseNotes": {
+      "name": null,
+      "text": null,
+      "uri": null
+    }
+  },
+  "dependencies": null,
+  "tasks": null,
+  "inputGroups": null,
+  "incompatibleApps": null,
+  "platformRequirements": null,
+  "supportedDeployments": [
+    "_standalone",
+    "_distributed",
+    "_search_head_clustering"
+  ],
+  "targetWorkloads": [
+    "_search_heads"
+  ]
+}

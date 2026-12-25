@@ -1,0 +1,6 @@
+services:
+  traefik:
+    image: traefik:v3.4
+    command: ["--entryPoints.web.address=:8080", "--providers.file.filename=/etc/traefik/dynamic.yml"]
+    ports: ["18090:8080"]
+    volumes: ["./dynamic.yml:/etc/traefik/dynamic.yml:ro"]

@@ -1,0 +1,9 @@
+services:
+  apisix:
+    image: apache/apisix:3.11.0-debian
+    ports: ["18090:9080"]
+    volumes:
+      - ./config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+      - ./plugin:/opt/chimera:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]

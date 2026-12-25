@@ -1,0 +1,9 @@
+<ServiceCallout name="SC-Chimera" continueOnError="true">
+  <Request variable="chimeraRequest" clearPayload="false">
+    <Copy source="request"><Headers/><Payload>true</Payload><Verb>true</Verb></Copy>
+    <Set><Headers><Header name="X-Chimera-Client-IP">{client.ip}</Header></Headers></Set>
+  </Request>
+  <Response>chimeraResponse</Response>
+  <Timeout>500</Timeout>
+  <HTTPTargetConnection><URL>https://chimera.example.com/v1/decide</URL></HTTPTargetConnection>  <!-- your Chimera -->
+</ServiceCallout>
