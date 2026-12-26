@@ -1,0 +1,18 @@
+# Add this entry under "plugins:" in ContextForge's plugins/config.yaml, and set PLUGINS_ENABLED=true.
+# Change chimera_url to your Chimera decision service. Keep mode "enforce" so a refusal stops the call.
+plugin_settings:
+  fail_on_plugin_error: true      # if the plugin itself breaks, refuse the call rather than let it through
+plugins:
+  - name: "ToolPolicy"           # shown to agents in refusals, so it does not name Chimera
+    kind: "chimera_contextforge.ChimeraPlugin"
+    description: "Asks Chimera (zero-trust MCP firewall with built-in decoys) about every tool call"
+    version: "2.5.0"
+    author: "XSignOn Corporation"
+    hooks: ["tool_pre_invoke"]
+    mode: "enforce"
+    priority: 5                   # run before other tool plugins
+    conditions: []
+    config:
+      chimera_url: "http://chimera:8080"
+      gateway_token: ""           # the same value as CHIMERA_GATEWAY_TOKEN, if you set one
+      timeout_seconds: 3

@@ -65,6 +65,8 @@ while refunds are refused.
 | Tyk | `tyk/middleware/chimera.js` | real Tyk 5.3 in Docker | 5 of 5 |
 | KrakenD | `krakend/chimera.lua` | real KrakenD 2.7 in Docker | 5 of 5, see notes |
 | Traefik | `traefik/dynamic.yml` (forwardAuth) | real Traefik 3.4 in Docker | 5 of 5, see notes |
+| Bifrost | `bifrost/chimera-plugin/` (Go plugin, built with `build.sh`) | real Bifrost 2.9.2, run locally | 5 of 5 |
+| IBM ContextForge | `contextforge/chimera_contextforge/` (Python plugin) | real ContextForge 1.1.4, run locally | 5 of 5, see notes |
 | Cloudflare Workers | `cloudflare/worker.js` | the Worker code run locally in Node; **Cloudflare itself not tested** | 5 of 5 |
 | AWS API Gateway | `aws-api-gateway/handler.mjs` (Lambda) | the Lambda code run locally in Node; **AWS itself not tested** | 5 of 5 |
 | Azure API Management | `azure-apim/chimera-policy.xml` | **not tested**: no free way to run APIM; XML checked only | untested |
@@ -74,6 +76,10 @@ Re-run any of these yourself: `python integrations/gateways/harness.py <name>` (
 
 ### Notes on specific gateways
 
+- **ContextForge** plugins can refuse a call but cannot answer for the tool, so agents caught by Chimera are
+  **blocked** rather than given the decoy. The refusal says "not allowed by policy" and does not name Chimera.
+- **Bifrost** loads plugins only into a Bifrost built from the same source, and its published images cannot load
+  plugins: `bifrost/build.sh` builds both. Caught agents get the decoy's answer.
 - **Traefik** can only allow or refuse, so agents caught by Chimera are **blocked** rather than given the decoy. If
   Chimera is down, Traefik refuses **everything**, reads included. If either matters to you, put NGINX or Envoy in
   front of the MCP server instead.
