@@ -136,9 +136,10 @@ PW="$(env_get RESPONDER_ADMIN_PASSWORD)"
 umask 077
 printf 'Chimera %s\nDecoy MCP endpoint: http://127.0.0.1:%s/mcp\nDashboard:          http://127.0.0.1:9000   user: admin   password: %s\n' \
   "$VERSION" "$PORT" "$PW" >ACCESS.txt
+if [ "$OK" = yes ]; then STATE="is running"; else STATE="is installed and still starting (give it a minute)"; fi
 cat <<EOF
 
-  Chimera $VERSION is running.
+  Chimera $VERSION $STATE.
 
   Decoy MCP endpoint  http://127.0.0.1:$PORT/mcp
   Dashboard           http://127.0.0.1:9000   user: admin   password: $PW
