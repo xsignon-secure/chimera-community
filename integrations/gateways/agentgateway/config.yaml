@@ -1,0 +1,37 @@
+# Chimera for agentgateway (agentgateway.dev). Asks Chimera about every MCP tool call before it is sent on.
+#   allowed        -> agentgateway sends the call to the real server as usual
+#   anything else  -> Chimera's reply goes back to the agent (needs approval, or refused); the real server never sees it
+#   Chimera down   -> tool calls are refused (503)
+# agentgateway can allow or refuse but not answer for a tool, so an agent that Chimera catches is refused rather
+# than given the decoy's answer. Change the two addresses marked below. Tested with agentgateway 1.8.1.
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+mcp:
+  port: 18090
+  policies:
+    extAuthz:
+      conditional:
+      # Only tool calls go to Chimera; initialize, tools/list and the like pass straight through.
+      - condition: has(mcp.tool)
+        host: 127.0.0.1:18080                     # <- your Chimera decision service (chimera decide)
+        failureMode:
+          denyWithStatus: 503                     # Chimera unreachable: refuse, never let the call through
+        includeRequestHeaders: [authorization, x-agent-id, user-agent]
+        protocol:
+          http:
+            path: '"/v1/forward/mcp"'
+            addRequestHeaders:
+              :method: '"POST"'
+              content-type: '"application/json"'
+              accept: '"application/json, text/event-stream"'
+              # x-chimera-gateway-token: '"<the value of CHIMERA_GATEWAY_TOKEN>"'
+            # The call as the real server would see it: the tool's own name (after agentgateway's multiplexing)
+            # and its arguments, so Chimera's policy and risk rules match.
+            body: |
+              {
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": mcp.tool.name, "arguments": mcp.tool.arguments}
+              }
+  targets:
+  - name: real-ops
+    mcp:
+      host: http://127.0.0.1:18081/mcp            # <- your real MCP server

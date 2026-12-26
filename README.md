@@ -26,7 +26,7 @@ one-click approval, and hostile agents are quietly moved into a decoy full of tr
 | Decoys with tracked fake secrets, signed evidence | ✅ | ✅ | ✅ |
 | Alerts to Slack, Teams, Discord, phone, Splunk, Sentinel, Elastic and more | ✅ | ✅ | ✅ |
 | One-click approval and containment | ✅ | ✅ | ✅ |
-| Gateway plugins (Kong, Envoy, NGINX, Traefik, Tyk, Bifrost, ContextForge and others) | ✅ | ✅ | ✅ |
+| Gateway plugins (Kong, Envoy, NGINX, Traefik, Tyk, Bifrost, ContextForge, agentgateway, LiteLLM and others) | ✅ | ✅ | ✅ |
 | Decoys managed from one console | up to 3 | up to 25 | unlimited |
 | Bait and persona management, fleet reports | | ✅ | ✅ |
 | Priority support | | | ✅ |

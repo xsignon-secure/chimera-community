@@ -1,0 +1,17 @@
+# LiteLLM proxy: the Chimera guardrail on every MCP tool call. Add the guardrails block to your own config.
+mcp_servers:
+  real_ops:
+    url: http://127.0.0.1:18081/mcp
+    transport: http
+
+guardrails:
+  - guardrail_name: tool-policy
+    litellm_params:
+      guardrail: chimera_litellm.ChimeraGuardrail
+      mode: pre_mcp_call
+      default_on: true
+      chimera_url: http://127.0.0.1:18080
+      # gateway_token: os.environ/CHIMERA_GATEWAY_TOKEN
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
