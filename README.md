@@ -36,6 +36,21 @@ Enterprise switch on with a licence key: ask [info@xsignon.com](mailto:info@xsig
 
 ## Install
 
+### Windows
+
+Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/), then paste this into PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.ps1 | iex
+```
+
+It downloads Chimera into `%LOCALAPPDATA%\Chimera`, creates fresh secrets on your computer, checks the image's
+signature, starts Chimera and prints the dashboard address and password. Run the same line again to upgrade. To
+remove it: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Chimera\uninstall.ps1"`.
+The same installer works on macOS with Docker Desktop and [PowerShell](https://aka.ms/powershell) (`pwsh`).
+
+### Linux server
+
 On a fresh Linux server (Ubuntu, Debian, RHEL, Rocky, Alma, Oracle Linux, Amazon Linux or Fedora):
 
 ```bash
