@@ -47,7 +47,19 @@ irm https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/inst
 It downloads Chimera into `%LOCALAPPDATA%\Chimera`, creates fresh secrets on your computer, checks the image's
 signature, starts Chimera and prints the dashboard address and password. Run the same line again to upgrade. To
 remove it: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Chimera\uninstall.ps1"`.
-The same installer works on macOS with Docker Desktop and [PowerShell](https://aka.ms/powershell) (`pwsh`).
+
+### Mac
+
+Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Apple silicon or Intel), then
+paste this into Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install-mac.sh | bash
+```
+
+It downloads Chimera into `~/Chimera`, creates fresh secrets on your Mac, checks the image's signature, starts
+Chimera and prints the dashboard address and password. No `sudo` needed. Run the same line again to upgrade. To
+remove it: `bash ~/Chimera/uninstall-mac.sh`.
 
 ### Linux server
 
