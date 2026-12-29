@@ -52,12 +52,14 @@ Two settings to make before real traffic:
 Every plugin is in `integrations/gateways/<name>/`, with a comment at the top saying which two addresses to change
 (Camoy, and your real MCP server). Each was tested with the same five checks: a normal read gets through; a
 refund is held; an agent with a hidden instruction gets the decoy; and with Camoy switched off, reads still work
-while refunds are refused.
+while refunds are refused. Since 2.6.0 the gateways that run in Docker here (Envoy, Istio's proxy, NGINX, Kong,
+APISIX, HAProxy, Tyk, KrakenD, Traefik) also pass a sixth check: a caught agent that adds `?decoy=answer` or
+`?decoy=route` to the address, or its own `X-Chimera-Decoy` header, still never reaches the real server.
 
 | Gateway | Plugin | Tested how | Result |
 |---|---|---|---|
 | Envoy | `envoy/envoy.yaml` (ext_authz + small Lua rule) | real Envoy 1.31 in Docker | 5 of 5 |
-| Istio, Gloo, Emissary, Contour | `istio/chimera-istio.yaml` (uses Envoy's filter) | Envoy part tested above; **not run on a live Istio cluster** | see notes |
+| Istio, Gloo, Emissary, Contour | `istio/chimera-istio.yaml` (uses Envoy's filter) | Istio's own proxy (istio/proxyv2 1.30.2) in Docker with the filter Istio builds from this file; **not a full Istio cluster** | 5 of 5 + the sixth check, see notes |
 | NGINX / NGINX Plus | `nginx/chimera.js` + `nginx.conf` (njs) | real NGINX 1.27 in Docker | 5 of 5 |
 | Kong | `kong/kong-plugin/` (Lua plugin) | real Kong 3.8 in Docker | 5 of 5 |
 | Apache APISIX | `apisix/plugin/` (Lua plugin) | real APISIX 3.11 in Docker | 5 of 5 |
@@ -68,7 +70,10 @@ while refunds are refused.
 | Bifrost | `bifrost/chimera-plugin/` (Go plugin, built with `build.sh`) | real Bifrost 2.9.2, run locally | 5 of 5 |
 | IBM ContextForge | `contextforge/chimera_contextforge/` (Python plugin) | real ContextForge 1.1.4, run locally | 5 of 5, see notes |
 | agentgateway | `agentgateway/config.yaml` (extAuthz settings, nothing to install) | real agentgateway 1.8.1, run locally | 5 of 5, see notes |
+| Docker MCP Gateway | `--interceptor` setting (nothing to install) | real Docker MCP Gateway 0.44.3, run locally over stdio | 5 of 5, see notes |
 | LiteLLM | `litellm/chimera_litellm/` (Python guardrail) | real LiteLLM proxy 1.115.1, run locally | 5 of 5, see notes |
+| ToolHive | `toolhive/webhooks.yaml` (validating webhook, nothing to install) | real ToolHive 0.82.0, run locally | 5 of 5, see notes |
+| Obot | filter webhook set in Obot's admin screens | **not run on Obot**: its images couldn't be downloaded in our lab; Camoy's side unit-tested | untested |
 | Cloudflare Workers | `cloudflare/worker.js` | the Worker code run locally in Node; **Cloudflare itself not tested** | 5 of 5 |
 | AWS API Gateway | `aws-api-gateway/handler.mjs` (Lambda) | the Lambda code run locally in Node; **AWS itself not tested** | 5 of 5 |
 | Azure API Management | `azure-apim/chimera-policy.xml` | **not tested**: no free way to run APIM; XML checked only | untested |
@@ -82,8 +87,15 @@ Re-run any of these yourself: `python integrations/gateways/harness.py <name>` (
   **blocked** rather than given the decoy. The refusal says "not allowed by policy" and does not name Camoy.
 - **Bifrost** loads plugins only into a Bifrost built from the same source, and its published images cannot load
   plugins: `bifrost/build.sh` builds both. Caught agents get the decoy's answer.
-- **agentgateway** and **LiteLLM** can refuse a call but cannot answer for the tool, so agents caught by Camoy
-  are **blocked** rather than given the decoy.
+- **agentgateway**, **LiteLLM**, **ToolHive** and **Obot** can refuse a call but cannot answer for the tool, so
+  agents caught by Camoy are **blocked** rather than given the decoy.
+- **ToolHive** never shows the agent a webhook's own message: held calls read "Request denied by policy" rather
+  than "needs approval". The approval request still reaches your admins, and the same call goes through once
+  approved.
+- **Docker MCP Gateway** 0.44.3 cannot hand a call to an interceptor over its own HTTP transports and refuses every
+  tool call there. Run it over stdio (the usual way); caught agents then get the decoy's answer.
+- **Docker MCP Gateway**, **ToolHive** and **Obot** use decision-service addresses added in 2.6.0
+  (`/v1/interceptor/docker`, `/v1/webhook/toolhive`, `/v1/webhook/obot`), so they need Camoy 2.6.0 or later.
 - **Traefik** can only allow or refuse, so agents caught by Camoy are **blocked** rather than given the decoy. If
   Camoy is down, Traefik refuses **everything**, reads included. If either matters to you, put NGINX or Envoy in
   front of the MCP server instead.
@@ -92,11 +104,12 @@ Re-run any of these yourself: `python integrations/gateways/harness.py <name>` (
 - **Istio** blocks caught agents (with Camoy's decoy text, as a refusal) instead of routing them to the decoy, and
   by default refuses everything if Camoy is down. The file explains how to get the full behavior with Envoy's own
   configuration.
+- **How a caught call is answered is set by the gateway, never by the agent.** Gateways that re-route or answer from
+  the decoy add `X-Chimera-Decoy: route` or `answer` in their own config. Camoy ignores `?decoy=` in the address
+  (since 2.6.0), because Envoy and Istio pass the agent's query string on to Camoy. Never forward the agent's own
+  `X-Chimera-*` headers to Camoy: keep the header lists in the plugins as they are.
 - **AWS API Gateway**: API Gateway's built-in "authorizers" cannot see the body of a request, and the tool name is
   in the body, so the check has to run in a small Lambda that sits between API Gateway and your MCP server.
-- **Docker MCP Gateway**: its own plugin hooks ("interceptors", v0.44.3) failed every tool call in our test before
-  any plugin code ran, so we do not ship one. Put any gateway above in front of the Docker MCP Gateway's HTTP port
-  instead. It behaves like any other MCP server.
 - **Caddy**: skipped. Its forward-auth feature does not pass the request body, so it cannot see which tool is called.
 
 ## Step 3: decide what each agent may do
@@ -176,7 +189,7 @@ Gateway integrations refuse every request when Camoy is unavailable. The inline 
 
 ## Keeping calls on the inspected path
 
-Keep mock MCP origins on a private network with no public listener. Restrict origin ingress to the Chimera-enforcing gateway using a network policy or firewall and authenticate the gateway at the origin. Apply authorization to every route on the MCP workload, including aliases and alternate listeners. Have the gateway overwrite caller-supplied routing and identity headers with trusted values. Verify from an agent network that the origin is unreachable directly, then stop the decision service and verify that gateway reads and writes both stop.
+Keep mock MCP origins on a private network with no public listener. Restrict origin ingress to the Camoy-enforcing gateway using a network policy or firewall and authenticate the gateway at the origin. Apply authorization to every route on the MCP workload, including aliases and alternate listeners. Have the gateway overwrite caller-supplied routing and identity headers with trusted values. Verify from an agent network that the origin is unreachable directly, then stop the decision service and verify that gateway reads and writes both stop.
 
 These checks use mock origins. The synthetic-only pilot keeps the decision gateway, forwarding proxy and upstream customer credentials disabled.
 

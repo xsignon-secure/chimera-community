@@ -1,0 +1,10 @@
+# Docker MCP Gateway catalog for the lab: one remote MCP server, the stand-in "real" server.
+# Put your own servers here as usual; Chimera needs nothing in the catalog.
+registry:
+  real-ops:
+    title: Real operations server
+    description: The protected MCP server Chimera guards
+    type: remote
+    remote:
+      url: http://127.0.0.1:18081/mcp
+      transport_type: http

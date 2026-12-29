@@ -27,7 +27,7 @@ Azure Monitor Logs Ingestion API, with four analytics rules and a workbook.
 5. On the Camoy server, re-run the installer with the five values (it keeps the rest of your configuration):
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo \
+   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh | sudo \
      CHIMERA_SENTINEL_TENANT_ID=<tenant id> \
      CHIMERA_SENTINEL_CLIENT_ID=<client id> \
      CHIMERA_SENTINEL_CLIENT_SECRET=<secret> \

@@ -1,13 +1,13 @@
 #!/bin/bash
-# Project Chimera: create a free Oracle Cloud server running Chimera.
+# Camoy: create a free Oracle Cloud server running Camoy.
 # Run in Oracle Cloud Shell (top bar >_ icon), which is already signed in:
-#   curl -fsSLO https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/deploy/oracle/provision.sh
+#   curl -fsSLO https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/deploy/oracle/provision.sh
 #   bash provision.sh                      # optionally: DISCORD_WEBHOOK=https://discord.com/api/webhooks/... bash provision.sh
 # Uses only Always Free resources (Ampere A1 1 OCPU / 6 GB, or E2.1.Micro), in the root compartment.
 set -euo pipefail
 C="${OCI_COMPARTMENT:-${OCI_TENANCY:?run this in Oracle Cloud Shell}}"
 NAME="chimera"
-RAW="https://raw.githubusercontent.com/xsignon-secure/chimera-community/${CHIMERA_REF:-main}/deploy/oracle/install.sh"
+RAW="https://raw.githubusercontent.com/xsignon-secure/Camoy-community/${CHIMERA_REF:-main}/deploy/oracle/install.sh"
 say() { printf '\n==> %s\n' "$*"; }
 q() { oci "$@" --raw-output 2>/dev/null; }
 
@@ -72,6 +72,6 @@ fi
 [ -n "$INST" ] || { echo "No free capacity right now. Run this again in a few minutes."; exit 1; }
 IP=$(q compute instance list-vnics --instance-id "$INST" --query 'data[0]."public-ip"')
 echo "$IP" > ~/chimera-ip.txt
-say "Done. Server $IP is installing Chimera (about 10 minutes)."
+say "Done. Server $IP is installing Camoy (about 10 minutes)."
 echo "Decoy:  http://$IP:8000/mcp"
 echo "Access: ssh -i ~/.ssh/chimera ubuntu@$IP 'sudo cat /opt/chimera/ACCESS.txt'"

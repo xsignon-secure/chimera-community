@@ -4,7 +4,7 @@ labGateway:
 
 image:
   repository: ghcr.io/xsignon-secure/chimera-community   # the free image; or your own build
-  tag: "2.5.0"
+  tag: "2.6.0"
   pullPolicy: IfNotPresent
 
 replicaCount: 3            # copies share approvals and "send to decoy" decisions through Redis
@@ -26,7 +26,7 @@ auditLog:                   # optional: every event, in batches, off the hot pat
   postgresUrl: ""           # postgresql://user:pass@host:5432/db
   elasticUrl: ""            # https://user:pass@host:9200/chimera-events
 
-# Decoys apart from the firewall: suspicious agents are answered by a separate Chimera decoy deployment, so
+# Decoys apart from the firewall: suspicious agents are answered by a separate Camoy decoy deployment, so
 # attacker traffic never runs inside the firewall pods. false = the decoy built into each firewall pod.
 separateDecoy:
   enabled: false
@@ -34,7 +34,7 @@ separateDecoy:
 
 requireCapability: true     # Require a capability token scoped to the tool and a signed agent identity.
 
-# Addresses of your gateway or mesh proxies (CIDRs). Only these may tell Chimera the agent's address
+# Addresses of your gateway or mesh proxies (CIDRs). Only these may tell Camoy the agent's address
 # (X-Chimera-Client-IP, x-envoy-external-address, X-Forwarded-For). Empty: agents are logged as the gateway's address.
 trustedProxies: []          # e.g. ["10.0.0.0/8"] for an in-cluster gateway
 

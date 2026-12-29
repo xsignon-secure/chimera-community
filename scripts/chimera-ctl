@@ -1,5 +1,5 @@
 #!/bin/bash
-# chimera-ctl: day-to-day control of a Project Chimera install.
+# chimera-ctl: day-to-day control of a Camoy install.
 #
 #   sudo chimera-ctl setup     guided menu: connect alerts and security tools, each one tested
 #   sudo chimera-ctl doctor    check that everything is healthy, in plain English
@@ -11,7 +11,7 @@ set -euo pipefail
 
 DIR="${CHIMERA_DIR:-__CHIMERA_DIR__}"
 case "$DIR" in __*) DIR=/opt/chimera ;; esac
-REPO="${CHIMERA_REPO:-xsignon-secure/chimera-community}"
+REPO="${CHIMERA_REPO:-xsignon-secure/Camoy-community}"
 
 if [ -t 1 ]; then B=$'\033[1m'; G=$'\033[1;32m'; R=$'\033[1;31m'; Y=$'\033[1;33m'; C=$'\033[1;36m'; D=$'\033[2m'; N=$'\033[0m'
 else B=""; G=""; R=""; Y=""; C=""; D=""; N=""; fi
@@ -22,7 +22,7 @@ note() { printf '  %sNOTE%s  %s\n' "$Y" "$N" "$*"; }
 die() { printf '%sxx%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
 FAILED=0
 
-[ -d "$DIR" ] && [ -f "$DIR/docker-compose.yml" ] || die "no Chimera install found in $DIR (set CHIMERA_DIR if it lives elsewhere)"
+[ -d "$DIR" ] && [ -f "$DIR/docker-compose.yml" ] || die "no Camoy install found in $DIR (set CHIMERA_DIR if it lives elsewhere)"
 cd "$DIR"
 
 need_root() { [ "$(id -u)" -eq 0 ] || die "this needs root: sudo chimera-ctl $*"; }
@@ -89,7 +89,7 @@ apply() {
 # Commands below need the responder's test and demo modes, added in 1.5.0.
 need_new() {
   dcx responder python -c "import chimera_responder.selftest" >/dev/null 2>&1 \
-    || die "this needs Chimera 1.5.0 or later (and Chimera running): sudo chimera-ctl update"
+    || die "this needs Camoy 1.5.0 or later (and Camoy running): sudo chimera-ctl update"
 }
 
 run_test() {  # run_test [name]
@@ -168,7 +168,7 @@ prompt_for() {
       ask a "Teams workflow URL" secret; put RESPONDER_TEAMS_WEBHOOK_URL "$a" ;;
     splunk)
       echo "  In Splunk: Settings > Data inputs > HTTP Event Collector > New Token. Install the free"
-      echo "  Chimera app (integrations/splunk) for dashboards and alerts."
+      echo "  Camoy app (integrations/splunk) for dashboards and alerts."
       ask a "HEC URL, e.g. https://splunk.example.com:8088"; put RESPONDER_SPLUNK_HEC_URL "$a"
       ask b "HEC token" secret; put RESPONDER_SPLUNK_HEC_TOKEN "$b"
       ask c "Index" optional "$(env_get RESPONDER_SPLUNK_INDEX)"; put RESPONDER_SPLUNK_INDEX "$c" ;;
@@ -286,7 +286,7 @@ mode_menu() {
   local cur a
   cur=$(env_get RESPONDER_MODE); cur="${cur:-dry_run}"
   echo
-  echo "  How should Chimera respond when an attacker is caught? (now: ${B}${cur}${N})"
+  echo "  How should Camoy respond when an attacker is caught? (now: ${B}${cur}${N})"
   echo "   1) approve   alert you, and block the attacker when you click Approve (recommended)"
   echo "   2) dry_run   alert you and record what it would have done, never block anything"
   echo "   3) auto      block high-severity attackers immediately, then tell you"
@@ -413,13 +413,13 @@ demo() {
     echo "  The demo plays a harmless fake attacker against your decoy: it lists the tools and asks for"
     echo "  passwords and cloud keys. You will see a real incident on the dashboard and get the same"
     echo "  alerts (Slack, phone, PagerDuty, Jira...) a real attack would send. Nothing is blocked, because"
-    echo "  the demo runs from inside Chimera's own network, which is never isolated."
+    echo "  the demo runs from inside Camoy's own network, which is never isolated."
     read -rp "  Run it now? [Y/n] " yes </dev/tty
     case "$yes" in n | N | no) return 0 ;; esac
   fi
   net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' \
     "$(docker compose ps -q ingress)" 2>/dev/null | tr ' ' '\n' | grep '_edge$' | head -1)
-  [ -n "$net" ] || die "Chimera is not running: sudo chimera-ctl restart"
+  [ -n "$net" ] || die "Camoy is not running: sudo chimera-ctl restart"
   need_new
   img=$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q honeypot)")
   docker run --rm --network "$net" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
@@ -443,7 +443,7 @@ backup() {
   need_root backup
   local out="${1:-/root/chimera-backup-$(date -u +%Y%m%d-%H%M%S).tar.gz}" h r tmp
   h=$(volume_of honeypot); r=$(volume_of responder)
-  [ -d "$h" ] && [ -d "$r" ] || die "could not find Chimera's data volumes (is it installed and started?)"
+  [ -d "$h" ] && [ -d "$r" ] || die "could not find Camoy's data volumes (is it installed and started?)"
   tmp=$(mktemp -d)
   cp -p .env "$tmp/.env"
   cp -a "$h" "$tmp/honeypot-data"; cp -a "$r" "$tmp/responder-data"
@@ -457,10 +457,10 @@ restore() {
   local file="${1:-}" tmp h r
   [ -r "$file" ] || die "usage: sudo chimera-ctl restore /path/to/chimera-backup.tar.gz"
   h=$(volume_of honeypot); r=$(volume_of responder)
-  [ -d "$h" ] && [ -d "$r" ] || die "could not find Chimera's data volumes (is it installed?)"
+  [ -d "$h" ] && [ -d "$r" ] || die "could not find Camoy's data volumes (is it installed?)"
   tmp=$(mktemp -d)
   tar -xzf "$file" -C "$tmp"
-  [ -f "$tmp/.env" ] && [ -d "$tmp/honeypot-data" ] && [ -d "$tmp/responder-data" ] || die "$file is not a Chimera backup"
+  [ -f "$tmp/.env" ] && [ -d "$tmp/honeypot-data" ] && [ -d "$tmp/responder-data" ] || die "$file is not a Camoy backup"
   systemctl stop chimera 2>/dev/null || docker compose stop >/dev/null 2>&1
   cp -p "$tmp/.env" .env
   find "$h" "$r" -mindepth 1 -delete
@@ -474,7 +474,7 @@ edge() {  # values to paste into the Cloudflare "Deploy to Cloudflare" form for 
   local url secret
   url=$(sed -n 's/^Dashboard: *//p' ACCESS.txt 2>/dev/null | head -1)
   secret=$(env_get CHIMERA_WEBHOOK_SECRET)
-  [ -n "$secret" ] || die "no CHIMERA_WEBHOOK_SECRET in $DIR/.env; is Chimera installed here?"
+  [ -n "$secret" ] || die "no CHIMERA_WEBHOOK_SECRET in $DIR/.env; is Camoy installed here?"
   say "Free edge decoys on Cloudflare Workers"
   printf '  1. Edge decoys are not part of the free download yet: ask info@xsignon.com for the Cloudflare Worker,\n'
   printf '     then deploy it with these values.\n'
@@ -486,7 +486,7 @@ edge() {  # values to paste into the Cloudflare "Deploy to Cloudflare" form for 
   printf '     RESPONDER_SECRET  %s\n' "$secret"
   printf '     CANARY_SECRET     %s   (use the same one on every edge decoy)\n\n' "$(gen 32)"
   case "$url" in
-    *trycloudflare.com*) note "Your dashboard uses a free quick tunnel, whose address changes when Chimera restarts. Edge decoys then log to Cloudflare only until you update RESPONDER_URL. A named Cloudflare Tunnel keeps it fixed." ;;
+    *trycloudflare.com*) note "Your dashboard uses a free quick tunnel, whose address changes when Camoy restarts. Edge decoys then log to Cloudflare only until you update RESPONDER_URL. A named Cloudflare Tunnel keeps it fixed." ;;
     https://*) ;;
     *) note "Turn on the dashboard tunnel (reinstall with CHIMERA_TUNNEL=yes) or publish the responder over HTTPS, then run this again." ;;
   esac
@@ -495,18 +495,18 @@ edge() {  # values to paste into the Cloudflare "Deploy to Cloudflare" form for 
 
 usage() {
   cat <<EOF
-${B}chimera-ctl${N}: manage Project Chimera ($DIR)
+${B}chimera-ctl${N}: manage Camoy ($DIR)
 
  ${B}Getting started${N}
   setup                 guided menu: connect alerts and security tools (each one tested)
   doctor                health check in plain English
-  demo [-y]             harmless simulated attack, to see Chimera work end to end
+  demo [-y]             harmless simulated attack, to see Camoy work end to end
   access                dashboard link and password
   bait [--format F]     ready-to-plant .mcp.json that points at the decoy (claude|cursor|vscode)
   edge                  values for free Cloudflare edge decoys (one-click deploy)
 
  ${B}Integrations${N}
-  integrations          list everything Chimera can connect to, and what is connected
+  integrations          list everything Camoy can connect to, and what is connected
   connect NAME          connect one, e.g. connect slack, connect splunk
   disconnect NAME       remove one
   test [NAME]           send a test record to everything connected (or one)
@@ -548,7 +548,7 @@ case "$cmd" in
         CHIMERA_TUNNEL="$([ -f docker-compose.override.yml ] && echo yes || echo no)" bash ;;
   uninstall)
     need_root uninstall
-    read -rp "Remove Chimera and delete its recorded events? [y/N] " a </dev/tty; [ "$a" = y ] || exit 1
+    read -rp "Remove Camoy and delete its recorded events? [y/N] " a </dev/tty; [ "$a" = y ] || exit 1
     systemctl disable --now chimera; docker compose down -v
     rm -f /etc/systemd/system/chimera.service /usr/local/bin/chimera-ctl
     echo "Removed. Configuration and code remain in $DIR (delete it to finish)." ;;

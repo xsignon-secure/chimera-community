@@ -26,7 +26,7 @@ Tested live against Elasticsearch 8.19, Kibana 8.19 (all five rules below raised
 2. Re-run the Camoy installer with the URL and the `encoded` value from the reply:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo \
+   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh | sudo \
      CHIMERA_ELASTIC_URL=https://<your-deployment>:9200 CHIMERA_ELASTIC_API_KEY=<encoded> bash
    ```
 

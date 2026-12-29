@@ -28,7 +28,7 @@ Every record carries the same fields in every tool: `record_type` (`event`, `inc
 ### Grafana Loki / Grafana Cloud Logs
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo \
+curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh | sudo \
   CHIMERA_LOKI_URL=https://logs-prod-012.grafana.net CHIMERA_LOKI_USERNAME=<user id> CHIMERA_LOKI_PASSWORD=<token> bash
 ```
 

@@ -10,7 +10,7 @@
 Camoy sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
 one-click approval, and hostile agents are quietly moved into a decoy full of tracked fake secrets.
 
-**Version 2.5.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
+**Version 2.6.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
 
 <a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Camoy demo" width="720"></a>
 
@@ -26,7 +26,7 @@ one-click approval, and hostile agents are quietly moved into a decoy full of tr
 | Decoys with tracked fake secrets, signed evidence | ✅ | ✅ | ✅ |
 | Alerts to Slack, Teams, Discord, phone, Splunk, Sentinel, Elastic and more | ✅ | ✅ | ✅ |
 | One-click approval and containment | ✅ | ✅ | ✅ |
-| Gateway plugins (Kong, Envoy, NGINX, Traefik, Tyk, Bifrost, ContextForge, agentgateway, LiteLLM and others) | ✅ | ✅ | ✅ |
+| Gateway plugins (Kong, Envoy, NGINX, Traefik, Tyk, Bifrost, ContextForge, LiteLLM, Docker MCP Gateway, ToolHive and others) | ✅ | ✅ | ✅ |
 | Decoys managed from one console | up to 3 | up to 25 | unlimited |
 | Bait and persona management, fleet reports | | ✅ | ✅ |
 | Priority support | | | ✅ |
@@ -41,7 +41,7 @@ Enterprise switch on with a licence key: ask [info@xsignon.com](mailto:info@xsig
 Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/), then paste this into PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.ps1 | iex
 ```
 
 It downloads Camoy into `%LOCALAPPDATA%\Chimera`, creates fresh secrets on your computer, checks the image's
@@ -54,7 +54,7 @@ Install and start [Docker Desktop](https://www.docker.com/products/docker-deskto
 paste this into Terminal:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install-mac.sh | bash
+curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install-mac.sh | bash
 ```
 
 It downloads Camoy into `~/Chimera`, creates fresh secrets on your Mac, checks the image's signature, starts
@@ -66,7 +66,7 @@ remove it: `bash ~/Chimera/uninstall-mac.sh`.
 On a fresh Linux server (Ubuntu, Debian, RHEL, Rocky, Alma, Oracle Linux, Amazon Linux or Fedora):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh | sudo bash
 ```
 
 The installer sets up Docker if needed, creates fresh secrets on your server (they are never sent anywhere),
@@ -75,7 +75,7 @@ Run `sudo chimera-ctl setup` afterwards to connect alerts and integrations from 
 
 Prefer to read it first? Download [install.sh](install.sh), look through it, then run `sudo bash install.sh`.
 
-The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.5.0` (linux/amd64 and linux/arm64), for
+The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.6.0` (linux/amd64 and linux/arm64), for
 Docker Compose ([docker-compose.yml](docker-compose.yml)) or Kubernetes ([Helm chart](deploy/helm/chimera)).
 
 ## Documentation

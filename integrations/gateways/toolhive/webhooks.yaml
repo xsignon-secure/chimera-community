@@ -1,0 +1,9 @@
+# ToolHive: ask Chimera about every MCP request (thv run ... --webhook-config webhooks.yaml).
+validating:
+  - name: tool-policy
+    url: https://chimera.internal:8443/v1/webhook/toolhive
+    failure_policy: fail          # Chimera down: every call is refused
+    timeout: 5s
+    # hmac_secret_ref: chimera-gateway-token   # same value as CHIMERA_GATEWAY_TOKEN
+    # tls_config:
+    #   ca_bundle_path: /etc/ssl/chimera-ca.pem

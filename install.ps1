@@ -1,9 +1,9 @@
-# Chimera: one-line installer for Windows (and macOS or Linux with PowerShell 7). Needs Docker Desktop running.
+# Camoy: one-line installer for Windows (and macOS or Linux with PowerShell 7). Needs Docker Desktop running.
 #
-#   irm https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.ps1 | iex
 #
-# Free to use under the Chimera Community Licence (LICENSE). Downloads the public download kit, creates fresh
-# secrets on this computer (never sent anywhere), checks that the Chimera image was signed by XSignOn's release
+# Free to use under the Camoy Community Licence (LICENSE). Downloads the public download kit, creates fresh
+# secrets on this computer (never sent anywhere), checks that the Camoy image was signed by XSignOn's release
 # workflow, and starts the decoy and the Blue Team dashboard. Running it again upgrades in place and keeps your
 # settings and recorded events.
 #
@@ -18,12 +18,12 @@ $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$Repo = if ($env:CHIMERA_REPO) { $env:CHIMERA_REPO } else { "xsignon-secure/chimera-community" }
+$Repo = if ($env:CHIMERA_REPO) { $env:CHIMERA_REPO } else { "xsignon-secure/Camoy-community" }
 $Ref = if ($env:CHIMERA_VERSION) { $env:CHIMERA_VERSION } else { "main" }
 $Dir = if ($env:CHIMERA_DIR) { $env:CHIMERA_DIR } elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Chimera" } else { Join-Path $HOME ".chimera" }
 $Verify = if ($env:CHIMERA_VERIFY) { $env:CHIMERA_VERIFY } else { "yes" }
 $Cosign = "ghcr.io/sigstore/cosign/cosign:v3.1.3@sha256:9e5c2f2edc34351160407ca3416c61855bdf9403c3c5936e0f0be7fc261611b8"
-$Signer = '^https://github\.com/(?i:xsignon-secure/chimera)/\.github/workflows/release\.yml@refs/heads/main$'
+$Signer = '^https://github\.com/(?i:xsignon-secure/(chimera|camoy))/\.github/workflows/release\.yml@refs/heads/main$'
 
 function Say([string]$m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Fail([string]$m) { Write-Host "xx $m" -ForegroundColor Red; if ((Get-Location).Path -eq $Dir) { Pop-Location -ErrorAction SilentlyContinue }; throw $m }
@@ -54,7 +54,7 @@ $os = docker info --format '{{.OSType}}'
 if ($os -ne "linux") { Fail "Docker is set to Windows containers. Right-click the Docker icon, choose 'Switch to Linux containers', then run this again." }
 
 # 2. The download kit (no git needed). .env and recorded events are kept on upgrade.
-Say "Downloading Chimera ($Ref) into $Dir"
+Say "Downloading Camoy ($Ref) into $Dir"
 New-Item -ItemType Directory -Force -Path $Dir -ErrorAction Stop | Out-Null
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("chimera-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp -ErrorAction Stop | Out-Null
@@ -76,7 +76,7 @@ $port = if ($env:CHIMERA_PORT) { $env:CHIMERA_PORT } else { "8000" }
 if (-not (Test-Path .env)) {
     $taken = docker network ls -q | ForEach-Object { docker network inspect $_ --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}' }
     $prefix = @("172.30", "10.231", "10.232", "10.233") | Where-Object { $p = $_; -not ($taken -match "(^|\s)$([regex]::Escape($p))\.") } | Select-Object -First 1
-    if (-not $prefix) { Fail "No free Docker network range for Chimera was found." }
+    if (-not $prefix) { Fail "No free Docker network range for Camoy was found." }
     $decoyProfile = if ($env:CHIMERA_PROFILE) { $env:CHIMERA_PROFILE } else { "aws-prod-root" }
     @"
 # Created by install.ps1 on $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ')). See .env.example for every option.
@@ -117,7 +117,7 @@ $repoImage = ($image -split '@')[0] -replace ':[^:/]+$', ''
 if ($Verify -eq "yes") {
     Say "Verifying the signature of $image"
     $json = docker run --rm $Cosign verify --output json --certificate-identity-regexp $Signer --certificate-oidc-issuer https://token.actions.githubusercontent.com $image 2>$null
-    if ($LASTEXITCODE -ne 0) { Fail "$image is not signed by Chimera's release workflow, so it was not started. Set `$env:CHIMERA_VERIFY = 'no' only if you trust it anyway." }
+    if ($LASTEXITCODE -ne 0) { Fail "$image is not signed by Camoy's release workflow, so it was not started. Set `$env:CHIMERA_VERIFY = 'no' only if you trust it anyway." }
     # Join the lines first: Windows PowerShell 5.1 parses each piped line separately, and cosign starts with a blank one.
     $digest = (($json -join "`n") | ConvertFrom-Json)[0].critical.image.'docker-manifest-digest'
     if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { Fail "Could not read the verified image digest." }
@@ -129,26 +129,26 @@ if ($Verify -eq "yes") {
 }
 
 # 5. Start (Docker Desktop restarts the containers when it starts).
-Say "Starting Chimera"
+Say "Starting Camoy"
 docker compose -p chimera up -d --remove-orphans --no-build
-if ($LASTEXITCODE -ne 0) { Fail "Chimera did not start. If the error mentions 'Pool overlaps', set CHIMERA_NET_PREFIX in $(Join-Path $Dir '.env') to another value such as 10.240 and run this again." }
+if ($LASTEXITCODE -ne 0) { Fail "Camoy did not start. If the error mentions 'Pool overlaps', set CHIMERA_NET_PREFIX in $(Join-Path $Dir '.env') to another value such as 10.240 and run this again." }
 $ok = $false
 foreach ($i in 1..60) {
     $states = docker compose -p chimera ps --format '{{.Service}} {{.Health}}'
     if (($states | Where-Object { $_ -match '^(honeypot|responder) healthy$' }).Count -ge 2) { $ok = $true; break }
     Start-Sleep -Seconds 2
 }
-if (-not $ok) { Write-Host "!! Chimera is still starting; check with: docker compose -p chimera ps" -ForegroundColor Yellow }
+if (-not $ok) { Write-Host "!! Camoy is still starting; check with: docker compose -p chimera ps" -ForegroundColor Yellow }
 
 $port = Get-EnvValue "CHIMERA_PUBLIC_PORT"
 $pw = Get-EnvValue "RESPONDER_ADMIN_PASSWORD"
 @"
-Chimera $version
+Camoy $version
 Decoy MCP endpoint: http://127.0.0.1:$port/mcp
 Dashboard:          http://127.0.0.1:9000   user: admin   password: $pw
 "@ | Set-Content -Encoding ascii ACCESS.txt
 Write-Host ""
-Write-Host "  Chimera $version is running." -ForegroundColor Green
+Write-Host "  Camoy $version is running." -ForegroundColor Green
 Write-Host ""
 Write-Host "  Decoy MCP endpoint  http://127.0.0.1:$port/mcp"
 Write-Host "  Dashboard           http://127.0.0.1:9000   user: admin   password: $pw"

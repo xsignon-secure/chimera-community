@@ -2,7 +2,7 @@ Chimera Honeypot for Splunk
 ===========================
 
 Dashboards, CIM tags (Intrusion Detection) and alerts for Chimera, the MCP honeypot
-that traps hijacked AI agents: https://github.com/xsignon-secure/chimera-community
+that traps hijacked AI agents: https://github.com/xsignon-secure/Camoy-community
 
 Setup
 -----

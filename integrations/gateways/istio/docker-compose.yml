@@ -1,0 +1,10 @@
+# Test bed for ../harness.py istio --no-decoy: Istio's own proxy (istio/proxyv2) running the ext_authz filter
+# exactly as Istio sets it up from chimera-istio.yaml (same path prefix, header lists, body limit, fail closed,
+# one route to the MCP server). It is not a full Istio mesh: no control plane, no sidecar injection.
+services:
+  istio-proxy:
+    image: istio/proxyv2:1.30.2
+    entrypoint: ["envoy", "-c", "/etc/istio/proxy/envoy-istio.yaml", "--log-level", "warn"]
+    ports: ["18090:8080"]
+    volumes: ["./envoy-istio.yaml:/etc/istio/proxy/envoy-istio.yaml:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]

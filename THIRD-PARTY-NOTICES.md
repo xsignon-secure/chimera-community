@@ -10,7 +10,7 @@ the licences of its system packages under /usr/share/doc.
 
 | Package | Version | Licence |
 | --- | --- | --- |
-| annotated-types | 0.8.0 | MIT |
+| annotated-types | 0.9.0 | MIT |
 | anyio | 4.16.0 | MIT |
 | attrs | 26.1.0 | MIT |
 | certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
@@ -19,9 +19,9 @@ the licences of its system packages under /usr/share/doc.
 | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
 | h11 | 0.16.0 | MIT License |
 | httpcore | 1.0.9 | BSD-3-Clause |
-| httpcore2 | 2.18.2 | BSD-3-Clause |
+| httpcore2 | 2.18.4 | BSD-3-Clause |
 | httpx | 0.29.0 | BSD-3-Clause |
-| httpx2 | 2.18.2 | BSD-3-Clause |
+| httpx2 | 2.18.4 | BSD-3-Clause AND MIT |
 | idna | 3.22 | BSD-3-Clause |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
@@ -38,14 +38,14 @@ the licences of its system packages under /usr/share/doc.
 | redis | 8.2.1 | MIT |
 | referencing | 0.37.0 | MIT |
 | rpds-py | 2026.12.2 | MIT |
-| sse-starlette | 4.0.2 | BSD-3-Clause |
+| sse-starlette | 5.0.0 | BSD-3-Clause |
 | starlette | 1.11.2 | BSD-3-Clause |
 | truststore | 0.10.5 | MIT |
 | typing-inspection | 0.4.5 | MIT |
 | typing_extensions | 4.16.0 | PSF-2.0 |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 
-## annotated-types 0.8.0 (MIT)
+## annotated-types 0.9.0 (MIT)
 
 ```text
 The MIT License (MIT)
@@ -516,7 +516,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 
-## httpcore2 2.18.2 (BSD-3-Clause)
+## httpcore2 2.18.4 (BSD-3-Clause)
 
 ```text
 Copyright © 2026 to present Pydantic Services Inc. and individual contributors.
@@ -568,7 +568,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ```
 
 
-## httpx2 2.18.2 (BSD-3-Clause)
+## httpx2 2.18.4 (BSD-3-Clause AND MIT)
 
 ```text
 Copyright © 2026 to present Pydantic Services Inc. and individual contributors.
@@ -1685,7 +1685,7 @@ THE SOFTWARE.
 ```
 
 
-## sse-starlette 4.0.2 (BSD-3-Clause)
+## sse-starlette 5.0.0 (BSD-3-Clause)
 
 ```text
 sysid <sysid@gmx.de>

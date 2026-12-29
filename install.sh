@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Project Chimera: one-line installer.
+# Camoy: one-line installer.
 #
-#   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh | sudo bash
 #
-# Free to use under the Chimera Community Licence (LICENSE). Pro and Enterprise features switch on with
+# Free to use under the Camoy Community Licence (LICENSE). Pro and Enterprise features switch on with
 # a licence key from XSignOn (`sudo chimera-ctl licence`).
 #
 # Works on a fresh Linux server on any cloud or on-prem: Ubuntu, Debian, RHEL, Rocky, Alma,
@@ -23,7 +23,7 @@
 #                          or a full topic URL such as https://ntfy.example.com/my-topic for a self-hosted server
 #   CHIMERA_SPLUNK_HEC_URL / CHIMERA_SPLUNK_HEC_TOKEN / CHIMERA_SPLUNK_INDEX
 #                          send every event and incident to Splunk (HTTP Event Collector); pair with the
-#                          Chimera Honeypot app from integrations/splunk
+#                          Camoy Honeypot app from integrations/splunk
 #   CHIMERA_SENTINEL_TENANT_ID / _CLIENT_ID / _CLIENT_SECRET / _DCE_URL / _DCR_ID
 #                          send them to Microsoft Sentinel; the values come from integrations/sentinel
 #   CHIMERA_ELASTIC_URL / CHIMERA_ELASTIC_API_KEY   send them to Elasticsearch or OpenSearch
@@ -42,7 +42,7 @@
 #   CHIMERA_TUNNEL         yes (default): private HTTPS dashboard link via a free Cloudflare quick tunnel
 #                          no: dashboard only on 127.0.0.1:9000 (reach it over SSH)
 #   CHIMERA_VERSION        release tag of the download kit to install (default: main, the latest release)
-#   CHIMERA_VERIFY         yes (default): refuse to run a Chimera image that is not signed by this project's
+#   CHIMERA_VERIFY         yes (default): refuse to run a Camoy image that is not signed by this project's
 #                          release workflow (Sigstore keyless signature, checked with a pinned cosign)
 #                          no: skip the check (only for releases older than 1.2.1, which were not signed)
 #   CHIMERA_DIR            install directory (default: /opt/chimera)
@@ -51,8 +51,8 @@
 # After installing, `sudo chimera-ctl setup` connects everything above from a menu instead.
 set -Eeuo pipefail
 
-# The public download kit (installer, compose files, docs). Chimera's source code is not in it.
-REPO="${CHIMERA_REPO:-xsignon-secure/chimera-community}"
+# The public download kit (installer, compose files, docs). Camoy's source code is not in it.
+REPO="${CHIMERA_REPO:-xsignon-secure/Camoy-community}"
 CH_REF="${CHIMERA_VERSION:-main}"
 DIR="${CHIMERA_DIR:-/opt/chimera}"
 PORT="${CHIMERA_PORT:-8000}"
@@ -69,7 +69,7 @@ die() { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 trap 'die "install failed at line $LINENO (details: $LOG)"' ERR
 
 [ "$(id -u)" -eq 0 ] || die "run as root: curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sudo bash"
-[ "$(uname -s)" = Linux ] || die "Chimera's installer supports Linux servers only"
+[ "$(uname -s)" = Linux ] || die "Camoy's installer supports Linux servers only"
 touch "$LOG" && chmod 600 "$LOG"
 exec > >(tee -a "$LOG") 2>&1
 case "$PORT" in '' | *[!0-9]*) die "CHIMERA_PORT must be a number" ;; esac
@@ -79,7 +79,7 @@ case "${CHIMERA_MODE:-dry_run}" in approve | dry_run | auto) ;; *) die "CHIMERA_
 # Read the distro in a subshell so /etc/os-release cannot overwrite our variables (it defines VERSION, NAME...).
 OS=$(. /etc/os-release 2>/dev/null; echo "${ID:-unknown} ${ID_LIKE:-}")
 DISTRO=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-Linux}")
-say "Installing Project Chimera ($CH_REF) on $DISTRO into $DIR"
+say "Installing Camoy ($CH_REF) on $DISTRO into $DIR"
 
 pkg_install() {
   if command -v apt-get >/dev/null; then
@@ -129,8 +129,8 @@ docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is not availabl
 for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
 docker info >/dev/null 2>&1 || die "Docker is installed but not running"
 
-# 4. Chimera's download kit (a release tarball: no git needed). Your .env and data are kept on upgrade.
-say "Downloading Chimera"
+# 4. Camoy's download kit (a release tarball: no git needed). Your .env and data are kept on upgrade.
+say "Downloading Camoy"
 mkdir -p "$DIR"
 TMP=$(mktemp -d)
 curl -fsSL "https://github.com/$REPO/archive/$CH_REF.tar.gz" | tar -xz -C "$TMP" --strip-components=1
@@ -276,9 +276,9 @@ export CHIMERA_IMAGE="$IMG"
 if docker compose pull -q 2>/dev/null; then
   if [ "$VERIFY" = yes ]; then
     say "Verifying the signature of $IMG"
-    [ -x scripts/verify-image.sh ] || die "this Chimera version predates signed releases (1.2.1). Install 1.2.1 or later, or set CHIMERA_VERIFY=no."
+    [ -x scripts/verify-image.sh ] || die "this Camoy version predates signed releases (1.2.1). Install 1.2.1 or later, or set CHIMERA_VERIFY=no."
     DIGEST=$(scripts/verify-image.sh "$IMG" 2>>"$LOG") \
-      || die "$IMG is not signed by the Chimera release workflow, so it was not started. Releases before 1.2.1 are unsigned: install 1.2.1 or later, or set CHIMERA_VERIFY=no to skip this check."
+      || die "$IMG is not signed by the Camoy release workflow, so it was not started. Releases before 1.2.1 are unsigned: install 1.2.1 or later, or set CHIMERA_VERIFY=no to skip this check."
     # Run exactly the bytes that were verified, even if the tag is moved later.
     REPO_IMG="${IMG%@*}"; REPO_IMG="${REPO_IMG%:*}"
     sed -i '/^CHIMERA_IMAGE=/d' .env
@@ -336,7 +336,7 @@ MT="$(grep '^RESPONDER_METRICS_TOKEN=' .env | cut -d= -f2-)"
 for KEY in RESPONDER_DISCORD_WEBHOOK_URL RESPONDER_SLACK_WEBHOOK_URL; do
   HOOK="$(grep "^${KEY}=" .env | cut -d= -f2-)"
   [ -n "$HOOK" ] || continue
-  MSG="Chimera is running on $(hostname). Dashboard: ${URL} (user admin). Decoy MCP endpoint: ${DECOY}. The password is in ACCESS.txt on the server."
+  MSG="Camoy is running on $(hostname). Dashboard: ${URL} (user admin). Decoy MCP endpoint: ${DECOY}. The password is in ACCESS.txt on the server."
   python3 - "$KEY" "$HOOK" "$MSG" <<'PY' || true
 import json, sys, urllib.request
 key, hook, msg = sys.argv[1:]
@@ -350,7 +350,7 @@ chmod 700 "$DIR/announce.sh"
 
 cat > /etc/systemd/system/chimera.service <<EOF
 [Unit]
-Description=Project Chimera MCP honeypot
+Description=Camoy MCP honeypot
 After=docker.service network-online.target
 Requires=docker.service
 Wants=network-online.target
@@ -378,7 +378,7 @@ chmod 755 /usr/local/bin/chimera-ctl
 
 systemctl daemon-reload
 systemctl enable chimera.service >/dev/null 2>&1
-say "Starting Chimera"
+say "Starting Camoy"
 systemctl restart chimera.service
 
 # 11. Health check and summary.
@@ -396,7 +396,7 @@ trap - ERR
 DECOY="$(grep '^CHIMERA_PUBLIC_BASE_URL=' .env | cut -d= -f2-)/mcp"
 cat <<EOF
 
-  Project Chimera is running.
+  Camoy is running.
 
   Decoy MCP endpoint   ${DECOY}
   Blue Team dashboard  see: sudo chimera-ctl access   (user admin)
@@ -416,6 +416,6 @@ EOF
 if [ "$FIRST_INSTALL" = yes ] && [ -z "${CHIMERA_NONINTERACTIVE:-}" ] && { : </dev/tty; } 2>/dev/null; then
   read -rp "Connect alerts and your security tools now? [Y/n] " a </dev/tty || a=n
   case "$a" in n | N | no) ;; *) /usr/local/bin/chimera-ctl setup || true ;; esac
-  read -rp "Run a harmless demo attack to see Chimera work end to end? [Y/n] " a </dev/tty || a=n
+  read -rp "Run a harmless demo attack to see Camoy work end to end? [Y/n] " a </dev/tty || a=n
   case "$a" in n | N | no) ;; *) /usr/local/bin/chimera-ctl demo -y || true ;; esac
 fi

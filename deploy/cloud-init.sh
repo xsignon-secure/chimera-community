@@ -1,6 +1,6 @@
 #!/bin/bash
-# Project Chimera: paste this whole file as "user data" when you create a Linux server, and
-# Chimera installs itself on first boot. Nothing else to run.
+# Camoy: paste this whole file as "user data" when you create a Linux server, and
+# Camoy installs itself on first boot. Nothing else to run.
 #
 #   AWS EC2        Advanced details > User data
 #   Azure          Advanced > Custom data
@@ -27,7 +27,7 @@ export CHIMERA_NONINTERACTIVE=1
 [ "$PHONE_ALERTS" = yes ] && export CHIMERA_NTFY=yes
 for i in 1 2 3 4 5 6; do
   # First boot can start before the network is fully up.
-  curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh -o /root/chimera-install.sh && break
+  curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main/install.sh -o /root/chimera-install.sh && break
   sleep $((i * 10))
 done
 bash /root/chimera-install.sh
