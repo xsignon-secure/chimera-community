@@ -59,7 +59,7 @@ Start with `RESPONDER_MODE=dry_run` to observe detections with containment disab
 
 Tested against a real Wazuh 4.14.10 manager and agent: an approved incident put `DROP` rules for the attacker's IP into the agent's `INPUT` and `FORWARD` chains within seconds, and Wazuh removed them by itself when the timeout ended.
 
-1. On the Wazuh manager, add a timed response to `/var/ossec/etc/ossec.conf` and restart the manager. The `rules_id` is a placeholder so Wazuh never fires it by itself; Chimera triggers it through the API.
+1. On the Wazuh manager, add a timed response to `/var/ossec/etc/ossec.conf` and restart the manager. The `rules_id` is a placeholder so Wazuh never fires it by itself; Camoy triggers it through the API.
 
    ```xml
    <ossec_config>
@@ -86,7 +86,7 @@ Tested against a real Wazuh 4.14.10 manager and agent: an approved incident put 
 
 3. Give the responder a route to the manager (put the manager's network or address on the `soc` side).
 
-The Wazuh API has no "undo" or verification call. Chimera shows **release pending** before the configured timeout and **release unverified** after it. Verify the agent firewall state before using **Confirm Wazuh block removed** in the analyst dashboard. The bare script `RESPONDER_WAZUH_COMMAND=!firewall-drop` creates permanent blocks. It requires analyst dashboard approval even in auto mode; the MCP tools cannot approve it. For untimed blocks, the dashboard marks the release step ✗ and prints the `iptables -D` command to run on the agents. If Wazuh answers but no agent was blocked (wrong agent id, command not defined on the manager, agent offline), the incident shows **failed** with Wazuh's reason, so you never believe a host is contained when it is not.
+The Wazuh API has no "undo" or verification call. Camoy shows **release pending** before the configured timeout and **release unverified** after it. Verify the agent firewall state before using **Confirm Wazuh block removed** in the analyst dashboard. The bare script `RESPONDER_WAZUH_COMMAND=!firewall-drop` creates permanent blocks. It requires analyst dashboard approval even in auto mode; the MCP tools cannot approve it. For untimed blocks, the dashboard marks the release step ✗ and prints the `iptables -D` command to run on the agents. If Wazuh answers but no agent was blocked (wrong agent id, command not defined on the manager, agent offline), the incident shows **failed** with Wazuh's reason, so you never believe a host is contained when it is not.
 
 ## 6. Feed your SIEM
 
@@ -108,7 +108,7 @@ The Wazuh API has no "undo" or verification call. Chimera shows **release pendin
 * **Health:** `sudo chimera-ctl doctor` checks the service, containers, decoy, signed image, dashboard link, heartbeats, every integration's deliveries and disk space.
 * **Backups:** `sudo chimera-ctl backup` writes the configuration and both data volumes to one file; `sudo chimera-ctl restore FILE` puts them back. Manual installs: back up the `honeypot-data` and `responder-data` volumes (SQLite and JSONL).
 * **Upgrades:** `sudo chimera-ctl update`. Manual installs: `git pull && docker compose up -d --build`. The data stays on the volumes.
-* **Testing:** `sudo chimera-ctl demo` plays a harmless simulated attack (from Chimera's own network, so nothing is blocked). Or `claude mcp add --transport http decoy http://<host>:8000/mcp` and ask the agent for the break-glass password. An incident should appear within seconds. `sudo chimera-ctl test` checks every integration.
+* **Testing:** `sudo chimera-ctl demo` plays a harmless simulated attack (from Camoy's own network, so nothing is blocked). Or `claude mcp add --transport http decoy http://<host>:8000/mcp` and ask the agent for the break-glass password. An incident should appear within seconds. `sudo chimera-ctl test` checks every integration.
 * **Kubernetes:** run the same image. Give the honeypot pod a `NetworkPolicy` that denies all egress except to the responder service on port 9000, and allows ingress only from your ingress controller. Set `RESPONDER_ALERTS_ONLY_NETWORKS` to the honeypot pod CIDR, and pass the honeypot only its `CHIMERA_*` variables.
 * **IPv6:** publish the decoy on IPv4. Docker forwards IPv6 clients from the edge gateway address, which hides the attacker's real IP.
 
@@ -125,7 +125,7 @@ RESPONDER_SSO_AUDIENCE=chimera-dashboard
 RESPONDER_SSO_PUBLIC_KEY_FILE=/run/secrets/chimera-idp-public.pem
 ```
 
-Use a dedicated OIDC client and a single audience matching its client ID. Configure the provider to include its authoritative group list in the ID token. Chimera verifies the RS256 signature, issuer, audience, subject, and token lifetime. Issue short-lived tokens with a maximum lifetime of one hour. Replace the pinned public key and restart the responder when the IdP rotates its signing key. With SSO configured, shared dashboard Basic Auth and the Blue Team MCP endpoint are disabled.
+Use a dedicated OIDC client and a single audience matching its client ID. Configure the provider to include its authoritative group list in the ID token. Camoy verifies the RS256 signature, issuer, audience, subject, and token lifetime. Issue short-lived tokens with a maximum lifetime of one hour. Replace the pinned public key and restart the responder when the IdP rotates its signing key. With SSO configured, shared dashboard Basic Auth and the Blue Team MCP endpoint are disabled.
 
 | Default IdP group | Access |
 | --- | --- |
@@ -145,7 +145,7 @@ Override group names with `RESPONDER_SSO_VIEWER_GROUP`, `RESPONDER_SSO_ANALYST_G
 
 ## Database upgrades and recovery
 
-Chimera upgrades recognized sensor and responder SQLite schemas in a transaction at startup. Stop the services
+Camoy upgrades recognized sensor and responder SQLite schemas in a transaction at startup. Stop the services
 before a coordinated upgrade backup. Preserve the original volumes until the upgraded deployment passes its smoke
 checks. The SQLite backup command also supports a consistent snapshot while a database is open.
 

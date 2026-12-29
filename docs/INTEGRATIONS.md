@@ -1,6 +1,6 @@
 # Integrations
 
-Chimera's responder sends every honeypot event, incident change and sensor-health change to the tools
+Camoy's responder sends every honeypot event, incident change and sensor-health change to the tools
 below.
 
 **The easy way:** run `sudo chimera-ctl setup` on the server and pick the tool from the menu (or
@@ -21,7 +21,7 @@ Splunk, Microsoft Sentinel and Elastic / OpenSearch have their own guides with d
 
 Every record carries the same fields in every tool: `record_type` (`event`, `incident` or `sensor`),
 `severity`, `src_ip`, `tool`, `mitre_attack`, `mitre_atlas`, `canary_ids`, `client_name`, `incident_id`,
-`incident_status`, `url` (link to the incident in the Chimera dashboard) and more.
+`incident_status`, `url` (link to the incident in the Camoy dashboard) and more.
 
 ## Log stores
 
@@ -51,7 +51,7 @@ In Graylog, open **System > Inputs**, launch a **GELF HTTP** input (port 12201 b
 ... | sudo CHIMERA_GRAYLOG_GELF_URL=http://graylog.corp.example:12201 bash
 ```
 
-Every Chimera field becomes a Graylog field (`record_type`, `src_ip`, `incident_status`...; lists are
+Every Camoy field becomes a Graylog field (`record_type`, `src_ip`, `incident_status`...; lists are
 comma-separated), and the GELF `level` follows severity (critical 2, high 3, medium 4). Search with
 `record_type:event AND level:<=3`. Tested live against Graylog 6.3.
 
@@ -79,12 +79,12 @@ Records arrive as JSON with `_sourceCategory=security/chimera`:
 
 ### Google SecOps (Chronicle)
 
-Chimera uses the SecOps Ingestion API with an ingestion service-account key (your Google SecOps
+Camoy uses the SecOps Ingestion API with an ingestion service-account key (your Google SecOps
 representative or the SecOps settings page provides it) and your SecOps customer id.
 
 1. Create a custom log type, for example `CHIMERA_HONEYPOT`, with a JSON parser (or ask Google to
    enable one). Records are one JSON object per log line.
-2. Install with the key file on the Chimera server; the installer stores it base64-encoded in `.env`:
+2. Install with the key file on the Camoy server; the installer stores it base64-encoded in `.env`:
 
    ```bash
    ... | sudo CHIMERA_SECOPS_CREDENTIALS=/root/secops-ingestion.json CHIMERA_SECOPS_CUSTOMER_ID=<uuid> \
@@ -122,7 +122,7 @@ closed when the incident is released or dismissed.
 ### Jira
 
 One issue per serious incident, in the project you choose, labelled `chimera` and `chimera-<incident>`.
-Later changes (isolated, released, dismissed) are added as comments, and Chimera finds the issue again
+Later changes (isolated, released, dismissed) are added as comments, and Camoy finds the issue again
 by its label after a restart, so it never opens a duplicate.
 
 ```bash

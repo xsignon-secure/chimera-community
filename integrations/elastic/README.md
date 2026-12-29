@@ -1,15 +1,15 @@
-# Chimera for Elastic and OpenSearch
+# Camoy for Elastic and OpenSearch
 
-Chimera's responder writes every honeypot event, incident change and sensor-health change to
+Camoy's responder writes every honeypot event, incident change and sensor-health change to
 Elasticsearch (self-managed, free Basic licence, or Elastic Cloud) or OpenSearch through the `_bulk`
 API. Documents follow the Elastic Common Schema (ECS): `source.ip`, `event.*`, `threat.technique.*`,
-`observer.*`, with the full Chimera record under `chimera.*`.
+`observer.*`, with the full Camoy record under `chimera.*`.
 
 Tested live against Elasticsearch 8.19, Kibana 8.19 (all five rules below raised alerts) and OpenSearch 2.19.
 
 ## Elasticsearch / Elastic Cloud
 
-1. Create an API key that can only write Chimera's data stream (Kibana > Dev Tools):
+1. Create an API key that can only write Camoy's data stream (Kibana > Dev Tools):
 
    ```
    POST /_security/api_key
@@ -23,7 +23,7 @@ Tested live against Elasticsearch 8.19, Kibana 8.19 (all five rules below raised
    }
    ```
 
-2. Re-run the Chimera installer with the URL and the `encoded` value from the reply:
+2. Re-run the Camoy installer with the URL and the `encoded` value from the reply:
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.sh | sudo \
@@ -38,11 +38,11 @@ external alerts, and attacker addresses appear in the Network and Explore views.
 
 | Rule | Severity |
 |---|---|
-| Chimera - Fake credential used | high |
-| Chimera - Critical honeypot activity | critical |
-| Chimera - Honeypot contacted | medium |
-| Chimera - Incident awaiting approval | medium |
-| Chimera - Honeypot sensor silent | medium |
+| Camoy - Fake credential used | high |
+| Camoy - Critical honeypot activity | critical |
+| Camoy - Honeypot contacted | medium |
+| Camoy - Incident awaiting approval | medium |
+| Camoy - Honeypot sensor silent | medium |
 
 ## OpenSearch
 
@@ -63,6 +63,6 @@ external alerts, and attacker addresses appear in the Network and Explore views.
 
 * A private CA? Keep `RESPONDER_ELASTIC_VERIFY_TLS=true` and mount the CA, or set it to `false` only on a
   trusted network.
-* If Elasticsearch is down, Chimera queues up to 10,000 records and retries with backoff; documents rejected
+* If Elasticsearch is down, Camoy queues up to 10,000 records and retries with backoff; documents rejected
   for bad data are logged and skipped, and only the ones refused for load (429/5xx) are retried.
 * `build.py` generates the two files here; a test fails if they are out of date.

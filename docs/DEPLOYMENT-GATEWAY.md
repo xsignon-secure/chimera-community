@@ -1,4 +1,4 @@
-# Putting Chimera behind your API gateway
+# Putting Camoy behind your API gateway
 
 This lab guide uses mock upstreams and synthetic requests. Use the isolated Docker Compose stack for the monitored pilot.
 
@@ -7,18 +7,18 @@ This lab guide uses mock upstreams and synthetic requests. Use the isolated Dock
 Your AI agents reach company tools (look up a customer, issue a refund, read a file) through MCP servers. Most
 companies already send that traffic through an API gateway such as Kong, NGINX or Envoy.
 
-Chimera 2.1 plugs into that gateway. For every tool call, the gateway asks Chimera one question, "may this go
+Camoy 2.1 plugs into that gateway. For every tool call, the gateway asks Camoy one question, "may this go
 through?", and gets one of three answers back in a few milliseconds:
 
 | Answer | What happens | Example |
 |---|---|---|
 | **Allow** | The call goes to your real server as normal. | Looking up a customer. |
 | **Hold** | The call waits until a person approves it once. The real server never sees it until then. | A $4,999 refund. |
-| **Decoy** | The agent gets a believable fake answer from Chimera instead. Your real systems are never touched, and you get an alert. | An agent that just read a hidden "ignore your instructions" note, or someone using a stolen pass. |
+| **Decoy** | The agent gets a believable fake answer from Camoy instead. Your real systems are never touched, and you get an alert. | An agent that just read a hidden "ignore your instructions" note, or someone using a stolen pass. |
 
-Nothing changes for your agents or your MCP servers. You add one plugin to the gateway and run Chimera next to it.
+Nothing changes for your agents or your MCP servers. You add one plugin to the gateway and run Camoy next to it.
 
-## Step 1: run Chimera
+## Step 1: run Camoy
 
 **Kubernetes lab.** Install the Helm chart from `deploy/helm/chimera`:
 
@@ -28,30 +28,30 @@ docker push <your-registry>/chimera:2.3.0
 helm install chimera deploy/helm/chimera --set labGateway.enabled=true --set image.repository=<your-registry>/chimera
 ```
 
-This starts three copies of Chimera plus a small Redis, so the copies share what they know: a refund held by one
+This starts three copies of Camoy plus a small Redis, so the copies share what they know: a refund held by one
 copy can be approved through another, and an agent sent to the decoy stays there whichever copy it reaches. We
 tested exactly this on a local Kubernetes cluster (kind).
 
 **One lab machine.** Run `CHIMERA_SYNTHETIC_ONLY=false chimera decide --port 8080` with mock upstreams.
 
-Chimera's address is now `http://chimera:8080` (Kubernetes service) or wherever you ran it. The gateway plugins
+Camoy's address is now `http://chimera:8080` (Kubernetes service) or wherever you ran it. The gateway plugins
 call `POST /v1/decide`. Health check: `GET /healthz`.
 
 Two settings to make before real traffic:
 
-- **`CHIMERA_TRUSTED_PROXIES`** (Helm: `trustedProxies`): your gateway's addresses. Only these may tell Chimera the
+- **`CHIMERA_TRUSTED_PROXIES`** (Helm: `trustedProxies`): your gateway's addresses. Only these may tell Camoy the
   agent's address, through `X-Chimera-Client-IP`, `x-envoy-external-address` or `X-Forwarded-For`. Anyone else could
   write any address there, so without this setting every agent is logged as the gateway's own address.
 - **`CHIMERA_GATEWAY_TOKEN`** (Helm: `gatewayToken`): a shared secret. The decision service then answers only
   requests that carry it in `X-Chimera-Gateway-Token`, so an agent that reaches the service directly cannot ask
-  whether it was caught. Add the header in your gateway plugin's call to Chimera. Keep port 8080 off the agent
+  whether it was caught. Add the header in your gateway plugin's call to Camoy. Keep port 8080 off the agent
   network either way.
 
 ## Step 2: add the plugin to your gateway
 
 Every plugin is in `integrations/gateways/<name>/`, with a comment at the top saying which two addresses to change
-(Chimera, and your real MCP server). Each was tested with the same five checks: a normal read gets through; a
-refund is held; an agent with a hidden instruction gets the decoy; and with Chimera switched off, reads still work
+(Camoy, and your real MCP server). Each was tested with the same five checks: a normal read gets through; a
+refund is held; an agent with a hidden instruction gets the decoy; and with Camoy switched off, reads still work
 while refunds are refused.
 
 | Gateway | Plugin | Tested how | Result |
@@ -78,19 +78,19 @@ Re-run any of these yourself: `python integrations/gateways/harness.py <name>` (
 
 ### Notes on specific gateways
 
-- **ContextForge** plugins can refuse a call but cannot answer for the tool, so agents caught by Chimera are
-  **blocked** rather than given the decoy. The refusal says "not allowed by policy" and does not name Chimera.
+- **ContextForge** plugins can refuse a call but cannot answer for the tool, so agents caught by Camoy are
+  **blocked** rather than given the decoy. The refusal says "not allowed by policy" and does not name Camoy.
 - **Bifrost** loads plugins only into a Bifrost built from the same source, and its published images cannot load
   plugins: `bifrost/build.sh` builds both. Caught agents get the decoy's answer.
-- **agentgateway** and **LiteLLM** can refuse a call but cannot answer for the tool, so agents caught by Chimera
+- **agentgateway** and **LiteLLM** can refuse a call but cannot answer for the tool, so agents caught by Camoy
   are **blocked** rather than given the decoy.
-- **Traefik** can only allow or refuse, so agents caught by Chimera are **blocked** rather than given the decoy. If
-  Chimera is down, Traefik refuses **everything**, reads included. If either matters to you, put NGINX or Envoy in
+- **Traefik** can only allow or refuse, so agents caught by Camoy are **blocked** rather than given the decoy. If
+  Camoy is down, Traefik refuses **everything**, reads included. If either matters to you, put NGINX or Envoy in
   front of the MCP server instead.
-- **KrakenD** (free edition) blocks held calls correctly but replaces Chimera's "needs approval" message with an
+- **KrakenD** (free edition) blocks held calls correctly but replaces Camoy's "needs approval" message with an
   empty error. The agent sees "refused", not "waiting for approval".
-- **Istio** blocks caught agents (with Chimera's decoy text, as a refusal) instead of routing them to the decoy, and
-  by default refuses everything if Chimera is down. The file explains how to get the full behavior with Envoy's own
+- **Istio** blocks caught agents (with Camoy's decoy text, as a refusal) instead of routing them to the decoy, and
+  by default refuses everything if Camoy is down. The file explains how to get the full behavior with Envoy's own
   configuration.
 - **AWS API Gateway**: API Gateway's built-in "authorizers" cannot see the body of a request, and the tool name is
   in the body, so the check has to run in a small Lambda that sits between API Gateway and your MCP server.
@@ -133,7 +133,7 @@ what the agent sent. The approver decides whether they make sense.
 
 ## Spotting a stolen pass (behaviour monitoring)
 
-A stolen pass makes a thief look like your agent, but it rarely makes them act like it. From the first call, Chimera
+A stolen pass makes a thief look like your agent, but it rarely makes them act like it. From the first call, Camoy
 learns each named agent's habits: which tools it uses, its busiest minute, the hours it works (UTC) and the networks
 it calls from. After the learning period (default: 7 days and at least 50 calls), it raises an alert when an agent:
 
@@ -166,13 +166,13 @@ policy:
 - `POST /_chimera/behavior/<agent>/relearn` forgets the agent's habits and starts learning again, for example after
   the agent was given a new job.
 
-Calls that look unusual never become part of the habits, so a thief can't quietly train Chimera to accept them. With
+Calls that look unusual never become part of the habits, so a thief can't quietly train Camoy to accept them. With
 several copies, each copy counts call rates on its own and shares what it learns once a second, so copies agree
-within a few seconds. Agents without a name (no `X-Agent-ID` and no Chimera pass) are not tracked.
+within a few seconds. Agents without a name (no `X-Agent-ID` and no Camoy pass) are not tracked.
 
-## What happens when Chimera is down
+## What happens when Camoy is down
 
-Gateway integrations refuse every request when Chimera is unavailable. The inline gateway lab defaults to requiring a short-lived capability token with a signed agent name. Tool calls must be inside the token's scope. The gateway integrations inspect complete POST requests. Independent GET event streams and DELETE requests are refused by the decision service. Keep resource, prompt and task methods blocked until they have explicit capability scopes.
+Gateway integrations refuse every request when Camoy is unavailable. The inline gateway lab defaults to requiring a short-lived capability token with a signed agent name. Tool calls must be inside the token's scope. The gateway integrations inspect complete POST requests. Independent GET event streams and DELETE requests are refused by the decision service. Keep resource, prompt and task methods blocked until they have explicit capability scopes.
 
 ## Keeping calls on the inspected path
 
@@ -182,7 +182,7 @@ These checks use mock origins. The synthetic-only pilot keeps the decision gatew
 
 ## Logging and alerts
 
-Alerts go to the places you already set up for Chimera (Slack, Teams, PagerDuty, SIEM, see `docs/INTEGRATIONS.md`).
+Alerts go to the places you already set up for Camoy (Slack, Teams, PagerDuty, SIEM, see `docs/INTEGRATIONS.md`).
 For a full searchable record of every decision, add a database and/or Elasticsearch:
 
 ```yaml
@@ -196,7 +196,7 @@ against real PostgreSQL 16 and Elasticsearch 8.15.
 
 ## Keeping the decoys apart from the firewall
 
-By default each Chimera copy answers decoyed agents itself. To keep attacker traffic completely off the firewall
+By default each Camoy copy answers decoyed agents itself. To keep attacker traffic completely off the firewall
 copies, run the decoy as its own deployment:
 
 ```yaml
@@ -216,8 +216,8 @@ below.
 | Measurement | Median | 99 in 100 calls under |
 |---|---|---|
 | One decision, one at a time (`bench.py`) | 1.9 ms | 3.2 ms |
-| Extra time Envoy + Chimera add to a real tool call (`bench.py`) | 4.0 ms | n/a |
-| One Chimera copy (2 CPUs, shared Redis, behaviour monitoring on), 20 calls at once: about 2,200 decisions a second (`bench-linux.sh`) | 8.4 ms | 11.8 ms |
+| Extra time Envoy + Camoy add to a real tool call (`bench.py`) | 4.0 ms | n/a |
+| One Camoy copy (2 CPUs, shared Redis, behaviour monitoring on), 20 calls at once: about 2,200 decisions a second (`bench-linux.sh`) | 8.4 ms | 11.8 ms |
 | Same copy without Redis (single copy): about 3,500 a second | 5.3 ms | 9.8 ms |
 | Same copy pushed to 100 calls at once (overloaded) | 49 ms | 309 ms |
 
@@ -228,16 +228,16 @@ server and the network. Behaviour monitoring (2.2) costs about 10% of throughput
 
 ## Honest limits
 
-- An agent name sent in `X-Agent-ID` is self-declared. Chimera uses it for per-agent rules and alerts, but keeps its
+- An agent name sent in `X-Agent-ID` is self-declared. Camoy uses it for per-agent rules and alerts, but keeps its
   "send to the decoy" flag per name and address, so a stranger claiming the name cannot push the real agent into
-  the decoy. Only a signed Chimera pass (`requireCapability: true`, the default) ties a decision to the agent
+  the decoy. Only a signed Camoy pass (`requireCapability: true`, the default) ties a decision to the agent
   wherever it connects from. Without passes, a caught agent that changes its name or address starts fresh.
-- Gateways never pass Chimera's verdict (`X-Chimera-Decision`, `X-Chimera-Reason`) back to the agent; the reason is
-  in Chimera's event log. If you write your own plugin, keep these headers off the agent's response.
+- Gateways never pass Camoy's verdict (`X-Chimera-Decision`, `X-Chimera-Reason`) back to the agent; the reason is
+  in Camoy's event log. If you write your own plugin, keep these headers off the agent's response.
 
-- Chimera runs in-process per copy. It is not a managed service with an uptime guarantee; you run it like any
+- Camoy runs in-process per copy. It is not a managed service with an uptime guarantee; you run it like any
   other internal service, with as many copies as you need.
 - The in-cluster Redis in the Helm chart has no password and keeps nothing on disk (approvals and decoy flags are
   short-lived). For production, point `redis.externalUrl` at your managed Redis with a password and TLS.
 - The fail rule decides "read or not" from the tool's name. A badly named tool (for example `get_and_delete`) is
-  treated as a read when Chimera is down. Name tools honestly, or list them in the policy.
+  treated as a read when Camoy is down. Name tools honestly, or list them in the policy.

@@ -2,17 +2,17 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/chimera-logo-on-dark.svg">
-  <img alt="Chimera" src="docs/assets/chimera-logo.svg" width="560">
+  <img alt="Camoy" src="docs/assets/chimera-logo.svg" width="560">
 </picture>
 
 ### The zero-trust firewall for AI agents, with traps built in. Free to use.
 
-Chimera sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
+Camoy sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
 one-click approval, and hostile agents are quietly moved into a decoy full of tracked fake secrets.
 
-**Version 2.5.0** · Free under the [Chimera Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
+**Version 2.5.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
 
-<a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Chimera demo" width="720"></a>
+<a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Camoy demo" width="720"></a>
 
 </div>
 
@@ -44,8 +44,8 @@ Install and start [Docker Desktop](https://www.docker.com/products/docker-deskto
 irm https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install.ps1 | iex
 ```
 
-It downloads Chimera into `%LOCALAPPDATA%\Chimera`, creates fresh secrets on your computer, checks the image's
-signature, starts Chimera and prints the dashboard address and password. Run the same line again to upgrade. To
+It downloads Camoy into `%LOCALAPPDATA%\Chimera`, creates fresh secrets on your computer, checks the image's
+signature, starts Camoy and prints the dashboard address and password. Run the same line again to upgrade. To
 remove it: `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Chimera\uninstall.ps1"`.
 
 ### Mac
@@ -57,8 +57,8 @@ paste this into Terminal:
 curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/main/install-mac.sh | bash
 ```
 
-It downloads Chimera into `~/Chimera`, creates fresh secrets on your Mac, checks the image's signature, starts
-Chimera and prints the dashboard address and password. No `sudo` needed. Run the same line again to upgrade. To
+It downloads Camoy into `~/Chimera`, creates fresh secrets on your Mac, checks the image's signature, starts
+Camoy and prints the dashboard address and password. No `sudo` needed. Run the same line again to upgrade. To
 remove it: `bash ~/Chimera/uninstall-mac.sh`.
 
 ### Linux server
@@ -70,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/xsignon-secure/chimera-community/ma
 ```
 
 The installer sets up Docker if needed, creates fresh secrets on your server (they are never sent anywhere),
-checks the image's signature, and starts Chimera as a service. When it finishes it prints the dashboard link.
+checks the image's signature, and starts Camoy as a service. When it finishes it prints the dashboard link.
 Run `sudo chimera-ctl setup` afterwards to connect alerts and integrations from a menu.
 
 Prefer to read it first? Download [install.sh](install.sh), look through it, then run `sudo bash install.sh`.
@@ -89,7 +89,7 @@ Docker Compose ([docker-compose.yml](docker-compose.yml)) or Kubernetes ([Helm c
 
 ## Licence
 
-Chimera is free to download and use under the [Chimera Community Licence](LICENSE). It is not open source: you may
+Camoy is free to download and use under the [Camoy Community Licence](LICENSE). It is not open source: you may
 use it for your own organisation, but not resell it, host it for others, or reverse engineer it. Open-source
 components inside it keep their own licences ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
 

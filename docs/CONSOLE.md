@@ -1,6 +1,6 @@
 # Multi-decoy console
 
-The fleet console runs inside the responder at **`/console`**. It shows every Chimera decoy, gateway decision
+The fleet console runs inside the responder at **`/console`**. It shows every Camoy decoy, gateway decision
 service and deflection proxy that reports to the responder, on one screen, with the same sign-in as the incident
 dashboard (the admin password, or SSO roles).
 
@@ -75,7 +75,7 @@ A licence only limits what the console manages. **Alerts, incidents and containm
 past the limit is still shown, and its alerts open incidents as usual; only its console management is off.
 
 Put the key in `RESPONDER_LICENCE_KEY` or paste it on the **Licence** page. Keys are checked offline with
-XSignOn's public key; Chimera never contacts XSignOn. An expired key keeps Pro features for 14 days, then the
+XSignOn's public key; Camoy never contacts XSignOn. An expired key keeps Pro features for 14 days, then the
 console falls back to Community.
 
 XSignOn staff issue keys with `scripts/issue_licence.py` and the private signing key, which is never stored in this
