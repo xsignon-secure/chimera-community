@@ -39,8 +39,9 @@
 #   CHIMERA_JIRA_URL / CHIMERA_JIRA_PROJECT / CHIMERA_JIRA_TOKEN (+ CHIMERA_JIRA_EMAIL for Jira Cloud)
 #                          one Jira issue per serious incident
 #   CHIMERA_OPSGENIE_KEY (+ CHIMERA_OPSGENIE_URL)   Opsgenie / Jira Service Management alerts
-#   CHIMERA_TUNNEL         yes (default): private HTTPS dashboard link via a free Cloudflare quick tunnel
-#                          no: dashboard only on 127.0.0.1:9000 (reach it over SSH)
+#   CHIMERA_TUNNEL         no (default): dashboard only on 127.0.0.1:9000 (reach it over SSH or VPN)
+#                          yes: also a public HTTPS dashboard link via a free Cloudflare quick tunnel (anyone
+#                          with the link reaches the sign-in page; protected by the dashboard password only)
 #   CHIMERA_VERSION        release tag of the download kit to install (default: main, the latest release)
 #   CHIMERA_VERIFY         yes (default): refuse to run a Camoy image that is not signed by this project's
 #                          release workflow (Sigstore keyless signature, checked with a pinned cosign)
@@ -56,7 +57,7 @@ REPO="${CHIMERA_REPO:-xsignon-secure/Camoy-community}"
 CH_REF="${CHIMERA_VERSION:-main}"
 DIR="${CHIMERA_DIR:-/opt/chimera}"
 PORT="${CHIMERA_PORT:-8000}"
-TUNNEL="${CHIMERA_TUNNEL:-yes}"
+TUNNEL="${CHIMERA_TUNNEL:-no}"
 VERIFY="${CHIMERA_VERIFY:-yes}"
 # Pinned by digest so a re-pointed tag can never change what runs here.
 CLOUDFLARED_IMAGE="cloudflare/cloudflared:2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba"
@@ -163,6 +164,7 @@ CHIMERA_CANARY_SECRET=$(gen)
 CHIMERA_PUBLIC_BASE_URL=${PUBLIC_URL}
 CHIMERA_PUBLIC_PORT=${PORT}
 CHIMERA_PROFILE=${CHIMERA_PROFILE:-aws-prod-root}
+# Decoy disguise: the name and version the fake server shows attackers (not Camoy's own version).
 CHIMERA_SERVER_NAME=${CHIMERA_SERVER_NAME:-prod-iam-broker}
 CHIMERA_SERVER_VERSION=3.2.1
 CHIMERA_ALERT_MIN_SEVERITY=medium
@@ -233,7 +235,7 @@ set_env RESPONDER_OPSGENIE_API_KEY "${CHIMERA_OPSGENIE_KEY:-}"
 set_env RESPONDER_OPSGENIE_URL "${CHIMERA_OPSGENIE_URL:-}"
 chmod 600 .env
 
-# 6. Optional private HTTPS link to the dashboard. The decoy never sees this tunnel.
+# 6. Optional public HTTPS link to the dashboard (off unless CHIMERA_TUNNEL=yes). The decoy never sees this tunnel.
 if [ "$TUNNEL" = yes ]; then
   cat > docker-compose.override.yml <<'EOF'
 services:

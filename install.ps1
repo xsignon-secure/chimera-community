@@ -88,6 +88,7 @@ CHIMERA_PUBLIC_BASE_URL=http://127.0.0.1:$port
 CHIMERA_PUBLIC_PORT=$port
 CHIMERA_LISTEN=127.0.0.1
 CHIMERA_PROFILE=$decoyProfile
+# Decoy disguise: the name and version the fake server shows attackers (not Camoy's own version).
 CHIMERA_SERVER_NAME=prod-iam-broker
 CHIMERA_SERVER_VERSION=3.2.1
 CHIMERA_ALERT_MIN_SEVERITY=medium

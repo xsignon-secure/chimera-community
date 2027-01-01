@@ -2,5 +2,5 @@ apiVersion: v2
 name: chimera
 description: Camoy MCP firewall decision service (allow / hold / decoy) for API gateways and service meshes
 type: application
-version: 2.6.0
-appVersion: "2.6.0"
+version: 2.7.0
+appVersion: "2.7.0"

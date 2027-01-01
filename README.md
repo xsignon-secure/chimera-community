@@ -10,7 +10,7 @@
 Camoy sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
 one-click approval, and hostile agents are quietly moved into a decoy full of tracked fake secrets.
 
-**Version 2.6.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
+**Version 2.7.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
 
 <a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Camoy demo" width="720"></a>
 
@@ -70,12 +70,14 @@ curl -fsSL https://raw.githubusercontent.com/xsignon-secure/Camoy-community/main
 ```
 
 The installer sets up Docker if needed, creates fresh secrets on your server (they are never sent anywhere),
-checks the image's signature, and starts Camoy as a service. When it finishes it prints the dashboard link.
+checks the image's signature, and starts Camoy as a service. When it finishes it prints how to reach the
+dashboard: over SSH by default, so it is never on the internet. For a public HTTPS link as well, run it as
+`curl -fsSL .../install.sh | sudo CHIMERA_TUNNEL=yes bash` (anyone with the link reaches the sign-in page).
 Run `sudo chimera-ctl setup` afterwards to connect alerts and integrations from a menu.
 
 Prefer to read it first? Download [install.sh](install.sh), look through it, then run `sudo bash install.sh`.
 
-The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.6.0` (linux/amd64 and linux/arm64), for
+The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.7.0` (linux/amd64 and linux/arm64), for
 Docker Compose ([docker-compose.yml](docker-compose.yml)) or Kubernetes ([Helm chart](deploy/helm/chimera)).
 
 ## Documentation

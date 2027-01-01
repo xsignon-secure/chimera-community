@@ -6,7 +6,7 @@ plugins:
   - name: "ToolPolicy"           # shown to agents in refusals, so it does not name Chimera
     kind: "chimera_contextforge.ChimeraPlugin"
     description: "Asks Chimera (zero-trust MCP firewall with built-in decoys) about every tool call"
-    version: "2.6.0"
+    version: "2.7.0"
     author: "XSignOn Corporation"
     hooks: ["tool_pre_invoke"]
     mode: "enforce"

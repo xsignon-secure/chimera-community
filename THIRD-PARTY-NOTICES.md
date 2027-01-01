@@ -11,8 +11,8 @@ the licences of its system packages under /usr/share/doc.
 | Package | Version | Licence |
 | --- | --- | --- |
 | annotated-types | 0.9.0 | MIT |
-| anyio | 4.16.0 | MIT |
-| attrs | 26.1.0 | MIT |
+| anyio | 4.17.0 | MIT |
+| attrs | 26.2.0 | MIT |
 | certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | click | 8.5.1 | BSD-3-Clause |
@@ -30,7 +30,7 @@ the licences of its system packages under /usr/share/doc.
 | opentelemetry-api | 1.46.2 | Apache-2.0 |
 | psycopg | 3.3.11 | LGPL-3.0-only |
 | psycopg-binary | 3.3.11 | LGPL-3.0-only |
-| pycparser | 3.12 | BSD-3-Clause |
+| pycparser | 3.13 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic_core | 2.50.5 | MIT |
 | PyJWT | 2.15.1 | MIT |
@@ -38,7 +38,7 @@ the licences of its system packages under /usr/share/doc.
 | redis | 8.2.1 | MIT |
 | referencing | 0.37.0 | MIT |
 | rpds-py | 2026.12.2 | MIT |
-| sse-starlette | 5.0.0 | BSD-3-Clause |
+| sse-starlette | 5.0.1 | BSD-3-Clause |
 | starlette | 1.11.2 | BSD-3-Clause |
 | truststore | 0.10.5 | MIT |
 | typing-inspection | 0.4.5 | MIT |
@@ -72,7 +72,7 @@ SOFTWARE.
 ```
 
 
-## anyio 4.16.0 (MIT)
+## anyio 4.17.0 (MIT)
 
 ```text
 The MIT License (MIT)
@@ -98,7 +98,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 
-## attrs 26.1.0 (MIT)
+## attrs 26.2.0 (MIT)
 
 ```text
 The MIT License (MIT)
@@ -1277,7 +1277,7 @@ Library.
 ```
 
 
-## pycparser 3.12 (BSD-3-Clause)
+## pycparser 3.13 (BSD-3-Clause)
 
 ```text
 pycparser -- A C parser in Python
@@ -1685,7 +1685,7 @@ THE SOFTWARE.
 ```
 
 
-## sse-starlette 5.0.0 (BSD-3-Clause)
+## sse-starlette 5.0.1 (BSD-3-Clause)
 
 ```text
 sysid <sysid@gmx.de>

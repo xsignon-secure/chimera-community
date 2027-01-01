@@ -24,7 +24,7 @@ A honeypot is software you deliberately expose to hostile users. This document c
 | Prompt injection of the defender's AI agent through evidence | Blue Team MCP returns all attacker-written data under `untrusted_attacker_data` with a notice; server instructions say the same. | `test_blue_team_mcp` |
 | Chat injection (`@channel`, links, formatting) via Slack/Discord alerts | All attacker text is escaped; Discord `allowed_mentions` is empty. | `test_chat_text_neutralises_mentions_and_links` |
 | CSRF or stale clicks on the dashboard | HTTP Basic auth plus a per-incident nonce that rotates after every approval. A CSP blocks scripts and framing. | `test_attack_to_isolation` |
-| Unauthenticated use of the Blue Team MCP | Bearer token is required. An empty token disables the endpoint. Credential checks compare bytes in constant time, so malformed or non-ASCII headers get 401, never a 500. Placeholder secrets from `.env.example` are refused at start-up. | `test_blue_team_mcp`, `test_non_ascii_credentials_get_401_not_500`, `test_placeholders_are_rejected` |
+| Unauthenticated use of the Blue Team MCP | Bearer token is required. An empty token, synthetic-only mode or dashboard SSO disables the endpoint (it answers 403 and names the setting). Credential checks compare bytes in constant time, so malformed or non-ASCII headers get 401, never a 500. Placeholder secrets from `.env.example` are refused at start-up. | `test_blue_team_mcp`, `test_non_ascii_credentials_get_401_not_500`, `test_placeholders_are_rejected` |
 | DoS / resource exhaustion | nginx rate and connection limits (429), plus an in-app per-IP limiter. The MCP endpoint is stateless, so there is no session table to fill. Request bodies are capped at 512 KB; client metadata and recorded arguments are clipped; canaries per session are capped at 120; canary scanning uses a prefix index (linear time); events, canaries and JSONL files are pruned and rotated. Container memory, CPU and PID limits apply. | `test_canary_scan_cost_is_linear_and_bounded`, `test_per_session_canary_cap_reuses_existing`, `test_huge_arguments_are_bounded_in_evidence`, `test_fingerprint_clips_attacker_fields`, `test_store_prune_bounds_disk` |
 | Honeypot fingerprinting by the attacker | Seeded, consistent fake world. RFC 1918 addresses only. Realistic formats (AKIA…, hvs.…, parseable OpenSSH Ed25519 keys, S3-style XML errors). The same question returns the same secret. A fake shell with pipes, variables and common files. Latency jitter. Per-install server name (`CHIMERA_SERVER_NAME`). No tells in tool names or descriptions. No `Server` header. Health endpoint only answers on localhost. | `test_no_honeypot_tells_in_tool_surface`, `test_responses_contain_no_public_ips`, `test_formats_look_real`, `test_ssh_key_is_a_real_parseable_openssh_key`, `test_same_question_gets_same_canary`, `test_fake_shell_pipes_and_variables` |
 | Evidence loss | Events are persisted to SQLite and JSONL **before** the response is returned. Remote delivery is queued with retries. | `test_rabbit_hole_enforces_dependencies` (events present after calls) |
@@ -33,7 +33,42 @@ A honeypot is software you deliberately expose to hostile users. This document c
 | Console XSS, CSRF or role bypass (2.4) | Console pages have no JavaScript and the dashboard's CSP; decoy names are reduced to `[A-Za-z0-9._-]` and all other text is escaped; CSV cells are formula-neutralised. Every form carries a per-process token. Viewers read, analysts act on incidents and export, admins change decoys and the licence. | `test_events_approvals_and_reports_across_the_fleet`, `test_bait_management_needs_pro_and_admin`, `test_sensor_names_are_cleaned` |
 | A licence problem hiding attacks (2.4) | Licences are checked offline and only limit console management. Alerts from decoys past the limit still open incidents and can be contained. | `test_licence_limits_management_but_never_alerts`, `test_licence_keys_verify_offline_and_fail_safe` |
 | Leaking real secrets | Every secret is HMAC-derived from a local key. External Canarytokens are tripwires by design and hold no access. | `test_every_returned_secret_is_a_registered_canary` |
-| Tampered or swapped image (compromised registry, moved tag, look-alike image) | Release images can be signed by the release workflow with Sigstore keyless signing (GitHub OIDC identity, recorded in the public Rekor log; off unless the person running the release ticks it, because Camoy is not publicly released). The installer verifies the signature with cosign pinned by digest, accepts only this repository's `release.yml` run from `main` as signer, then pins the verified digest in `.env` so a later tag change cannot alter what runs. nginx, cloudflared and cosign are pinned by digest; GitHub Actions are pinned by commit. | CI job `installer`: accepts a correctly signed image, rejects one signed by another workflow and an unsigned one; the release job verifies its own signature with the installer's script |
+| Tampered or swapped image (compromised registry, moved tag, look-alike image) | Release images are signed by the release workflow with Sigstore keyless signing (GitHub OIDC identity, recorded in the public Rekor log). The free Community image is always signed and carries an SBOM; signing the private image is optional, because it would put that image's name and digest in the public log. The installer verifies the signature with cosign pinned by digest, accepts only this repository's `release.yml` run from `main` as signer, then pins the verified digest in `.env` so a later tag change cannot alter what runs. nginx, cloudflared and cosign are pinned by digest; GitHub Actions are pinned by commit. | CI job `installer`: accepts a correctly signed image, rejects one signed by another workflow and an unsigned one; the release job verifies its own signature with the installer's script |
+
+## Signing an alert yourself
+
+The honeypot signs every alert it sends to the responder. To send one from your own tool or test, sign exactly the
+bytes you send: `HMAC-SHA256(RESPONDER_HONEYPOT_SECRET, "<unix seconds>" + "." + body)`, written as lowercase hex
+with a `sha256=` prefix, in two headers. The timestamp must be within 300 seconds of the responder's clock, and an
+event id is accepted once.
+
+```python
+import hashlib, hmac, json, time, uuid
+import httpx
+
+secret = "the value of RESPONDER_HONEYPOT_SECRET (CHIMERA_WEBHOOK_SECRET in the kit's .env)"
+body = json.dumps({"id": uuid.uuid4().hex, "kind": "mcp.tool_call", "severity": "high",
+                   "source_ip": "198.51.100.7", "tool": "get_aws_root_credentials"}).encode()
+ts = str(int(time.time()))
+sig = hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+r = httpx.post("http://127.0.0.1:9000/api/alerts", content=body, headers={
+    "Content-Type": "application/json", "X-Chimera-Timestamp": ts, "X-Chimera-Signature": f"sha256={sig}"})
+print(r.status_code, r.text)   # 200 and an incident id
+```
+
+The same with a shell:
+
+```bash
+BODY='{"kind":"mcp.tool_call","severity":"high","source_ip":"198.51.100.7"}'
+TS=$(date +%s)
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$RESPONDER_HONEYPOT_SECRET" -hex | sed 's/^.* //')
+curl -s http://127.0.0.1:9000/api/alerts -H 'Content-Type: application/json' \
+  -H "X-Chimera-Timestamp: $TS" -H "X-Chimera-Signature: sha256=$SIG" --data-binary "$BODY"
+```
+
+Common reasons for `401 bad signature`: the body was re-serialised after signing (spaces or key order changed),
+the `sha256=` prefix is missing, the timestamp is in milliseconds, or the clocks differ by more than 5 minutes. A
+decoy enrolled on the fleet console signs with its own key and names itself in `X-Chimera-Sensor`.
 
 ## Residual risks and operator responsibilities
 
