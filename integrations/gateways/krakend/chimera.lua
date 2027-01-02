@@ -4,6 +4,7 @@
 --   anything else    -> refused with Chimera's status and message (needs approval, refused)
 --   Chimera down     -> all requests are refused
 local CHIMERA = "http://host.docker.internal:18080"   -- your Chimera decision service
+local GATEWAY_TOKEN = "REPLACE_WITH_GATEWAY_TOKEN"    -- from `chimera gateway-token` (on by default since 2.9.0)
 
 function chimera_check(req)
   local body = req:body() or ""
@@ -11,6 +12,7 @@ function chimera_check(req)
     ["Content-Type"] = "application/json", ["X-Chimera-Decoy"] = "route",
     ["Accept"] = req:headers("Accept") or "", ["X-Agent-ID"] = req:headers("X-Agent-Id") or "",
     ["Authorization"] = req:headers("Authorization") or "", ["User-Agent"] = req:headers("User-Agent") or "",
+    ["X-Chimera-Gateway-Token"] = GATEWAY_TOKEN,
   })
   local status = ok and res and res:statusCode() or 0
   if status == 0 or status >= 500 then

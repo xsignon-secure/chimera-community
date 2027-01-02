@@ -3,6 +3,8 @@
 --   anything else      -> Chimera's reply goes back to the agent (needs approval, refused, or the decoy's answer)
 --   Chimera unreachable-> all requests are refused
 local CHIMERA = os.getenv("CHIMERA_URL") or "http://host.docker.internal:18080"
+-- `chimera gateway-token` (on by default since 2.9.0); set CHIMERA_GATEWAY_TOKEN in HAProxy's environment
+local GATEWAY_TOKEN = os.getenv("CHIMERA_GATEWAY_TOKEN") or "REPLACE_WITH_GATEWAY_TOKEN"
 
 local function header(txn, name)
   local h = txn.http:req_get_headers()[name]
@@ -23,7 +25,7 @@ core.register_action("chimera", {"http-req"}, function(txn)
       ["content-type"] = {"application/json"}, ["x-chimera-decoy"] = {"answer"},
       ["accept"] = {header(txn, "accept")}, ["x-agent-id"] = {header(txn, "x-agent-id")},
       ["authorization"] = {header(txn, "authorization")}, ["user-agent"] = {header(txn, "user-agent")},
-      ["x-chimera-client-ip"] = {txn.sf:src() or ""},
+      ["x-chimera-client-ip"] = {txn.sf:src() or ""}, ["x-chimera-gateway-token"] = {GATEWAY_TOKEN},
     },
   }
   local status = res and res.status or 0

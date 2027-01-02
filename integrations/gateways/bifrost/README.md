@@ -36,14 +36,14 @@ Add the plugin to Bifrost's `config.json` and run `out/bifrost-http`:
       "name": "chimera",
       "enabled": true,
       "path": "/path/to/out/chimera.so",
-      "config": { "chimera_url": "http://chimera:8080", "gateway_token": "", "timeout_seconds": 3 }
+      "config": { "chimera_url": "http://chimera:8080", "gateway_token": "REPLACE_WITH_GATEWAY_TOKEN", "timeout_seconds": 3 }
     }
   ]
 }
 ```
 
-Set `chimera_url` to your Camoy decision service (`chimera decide`), and `gateway_token` to the value of
-`CHIMERA_GATEWAY_TOKEN` if you set one. Give agents their Bifrost virtual key in `x-bf-vk`, so the
+Set `chimera_url` to your Camoy decision service (`chimera decide`), and `gateway_token` to the output of
+`chimera gateway-token` (on by default since Camoy 2.9.0). Give agents their Bifrost virtual key in `x-bf-vk`, so the
 `Authorization` header stays free for a Camoy capability pass. The plugin passes `Authorization`, `X-Agent-Id`
 and `User-Agent` to Camoy, and the tool's name on its own server (`issue_refund`, not Bifrost's
 `real_ops-issue_refund`).

@@ -2,6 +2,7 @@
 // or answers with Chimera's response (needs approval, refused, or the decoy's answer).
 // If Chimera cannot be reached: all requests are refused.
 const CHIMERA = 'http://host.docker.internal:18080/v1/decide';  // set to your Chimera decision service
+const GATEWAY_TOKEN = 'REPLACE_WITH_GATEWAY_TOKEN';  // from `chimera gateway-token` (on by default since 2.9.0)
 
 async function handle(r) {
     const body = r.requestText || '';
@@ -13,6 +14,7 @@ async function handle(r) {
                 'Content-Type': 'application/json', 'Accept': r.headersIn['Accept'] || '',
                 'X-Agent-ID': r.headersIn['X-Agent-ID'] || '', 'Authorization': r.headersIn['Authorization'] || '',
                 'User-Agent': r.headersIn['User-Agent'] || '', 'X-Chimera-Client-IP': r.remoteAddress,
+                'X-Chimera-Gateway-Token': GATEWAY_TOKEN,
             },
         });
         if (res.status !== 200) throw new Error('chimera status ' + res.status);

@@ -21,7 +21,8 @@ front and set `tls_config.ca_bundle_path` if it uses a private certificate autho
 ToolHive never passes a webhook's own message to the agent, so the agent doesn't see "needs approval" or the
 approval id. Once an admin approves, the agent's same call goes through.
 
-If you set `CHIMERA_GATEWAY_TOKEN`, store the same value as a ToolHive secret and name it in `hmac_secret_ref`.
+Put the gateway token (the output of `chimera gateway-token`, on by default since Camoy 2.9.0) in a file, with no
+newline at the end, and name that file in `hmac_secret_ref` (or store it as a ToolHive secret and give its name).
 Camoy then refuses any request that isn't signed with it, or that is more than five minutes old. Camoy gets the
 signed-in user from ToolHive as the agent's name; list ToolHive's address in `CHIMERA_TRUSTED_PROXIES` to log the
 agent's own address.

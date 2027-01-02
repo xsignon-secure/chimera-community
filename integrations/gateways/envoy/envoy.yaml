@@ -43,9 +43,10 @@ static_resources:
                   allowed_headers:
                     patterns: [{exact: authorization}, {exact: x-agent-id}, {exact: accept}, {exact: user-agent},
                                {exact: x-envoy-external-address}, {exact: content-type}]
-                  headers_to_add: [{key: x-chimera-decoy, value: route}]
-                  # With CHIMERA_GATEWAY_TOKEN set on Chimera, add: {key: x-chimera-gateway-token, value: "<same value>"}
-                  # and list this Envoy's address in CHIMERA_TRUSTED_PROXIES so the agent's real address is logged.
+                  # The gateway token comes from `chimera gateway-token` (on by default since 2.9.0). Also list this
+                  # Envoy's address in CHIMERA_TRUSTED_PROXIES so the agent's real address is logged.
+                  headers_to_add: [{key: x-chimera-decoy, value: route},
+                                   {key: x-chimera-gateway-token, value: "REPLACE_WITH_GATEWAY_TOKEN"}]
                 authorization_response:
                   allowed_upstream_headers:
                     patterns: [{exact: x-chimera-route}, {exact: x-chimera-decision}]

@@ -9,7 +9,9 @@ local PAUSED = '{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Sec
 
 local schema = {
   type = "object",
-  properties = {url = {type = "string"}, timeout_ms = {type = "integer", default = 500}},
+  properties = {url = {type = "string"}, timeout_ms = {type = "integer", default = 500},
+                -- `chimera gateway-token` (on by default since 2.9.0)
+                gateway_token = {type = "string", default = ""}},
   required = {"url"},
 }
 local _M = {version = 0.1, priority = 2600, name = "chimera", schema = schema}
@@ -27,7 +29,8 @@ function _M.access(conf, ctx)
     method = "POST", body = body,
     headers = {["Content-Type"] = "application/json", ["Accept"] = h("accept"), ["X-Agent-ID"] = h("x-agent-id"),
                ["Authorization"] = h("authorization"), ["User-Agent"] = h("user-agent"),
-               ["X-Chimera-Client-IP"] = core.request.get_remote_client_ip(ctx)},
+               ["X-Chimera-Client-IP"] = core.request.get_remote_client_ip(ctx),
+               ["X-Chimera-Gateway-Token"] = conf.gateway_token ~= "" and conf.gateway_token or nil},
   })
   local d = res and res.status == 200 and core.json.decode(res.body)
   if type(d) ~= "table" then

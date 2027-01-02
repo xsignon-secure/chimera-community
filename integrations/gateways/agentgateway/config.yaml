@@ -23,7 +23,7 @@ mcp:
               :method: '"POST"'
               content-type: '"application/json"'
               accept: '"application/json, text/event-stream"'
-              # x-chimera-gateway-token: '"<the value of CHIMERA_GATEWAY_TOKEN>"'
+              x-chimera-gateway-token: '"REPLACE_WITH_GATEWAY_TOKEN"'   # from `chimera gateway-token` (Camoy 2.9.0+)
             # The call as the real server would see it: the tool's own name (after agentgateway's multiplexing)
             # and its arguments, so Chimera's policy and risk rules match.
             body: |

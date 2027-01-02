@@ -19,7 +19,8 @@ Camoy's decision service (`chimera decide --port 8080`) answers each call:
 | deny, or a request Camoy can't read | "This tool call is not allowed by policy." |
 | Camoy can't be reached | The gateway refuses the call. Nothing runs while the check is down. |
 
-If you set `CHIMERA_GATEWAY_TOKEN`, add it to the address, since the gateway can't send extra headers:
+Add the gateway token (the output of `chimera gateway-token`, on by default since Camoy 2.9.0) to the address,
+since the gateway can't send extra headers:
 `--interceptor=before:http:http://chimera:8080/v1/interceptor/docker?token=<token>`.
 
 Camoy sees the tool's own name (`issue_refund`), so tool tiers work as usual. `catalog.yaml` here is the lab's

@@ -1,6 +1,7 @@
 <!--
   Chimera for Azure API Management. Add to the inbound section of your MCP API (API or operation scope).
-  Create a Named Value "chimera-url" = https://<your Chimera decision service>.
+  Create a Named Value "chimera-url" = https://<your Chimera decision service>, and a secret Named Value
+  "chimera-gateway-token" = the output of `chimera gateway-token` (on by default since Camoy 2.9.0).
     allowed          -> APIM forwards to your MCP backend as usual
     anything else    -> Chimera's reply goes back to the agent (needs approval, refused, or the decoy's answer)
     Chimera down     -> all requests are refused
@@ -18,6 +19,7 @@
       <set-header name="X-Agent-ID" exists-action="override"><value>@(context.Request.Headers.GetValueOrDefault("X-Agent-ID", ""))</value></set-header>
       <set-header name="Authorization" exists-action="override"><value>@(context.Request.Headers.GetValueOrDefault("Authorization", ""))</value></set-header>
       <set-header name="User-Agent" exists-action="override"><value>@(context.Request.Headers.GetValueOrDefault("User-Agent", ""))</value></set-header>
+      <set-header name="X-Chimera-Gateway-Token" exists-action="override"><value>{{chimera-gateway-token}}</value></set-header>
       <set-header name="X-Chimera-Client-IP" exists-action="override"><value>@(context.Request.IpAddress)</value></set-header>
       <set-body>@((string)context.Variables["mcpBody"])</set-body>
     </send-request>

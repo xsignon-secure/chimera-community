@@ -6,8 +6,8 @@ reaches the server. Add Camoy as that filter: nothing to install, and your serve
 In Obot, go to **MCP Servers > Filters > Add New Filter** and set:
 
 - **URL**: `http://chimera:8080/v1/webhook/obot` (Camoy's decision service, `chimera decide --port 8080`)
-- **Secret**: the same value as `CHIMERA_GATEWAY_TOKEN`, if you set one. Camoy then refuses any message that
-  isn't signed with it.
+- **Secret**: the gateway token (`chimera gateway-token`, on by default since Camoy 2.9.0). Camoy refuses any
+  message that isn't signed with it.
 - **Selectors**: the MCP servers to protect, with tool calls selected.
 
 | Camoy's decision | What the agent gets |
@@ -20,9 +20,17 @@ In Obot, go to **MCP Servers > Filters > Add New Filter** and set:
 Obot doesn't apply filters to its own system MCP servers, or to the parts of a composite server (it filters the
 composite instead).
 
-## Not yet tested on a live Obot
+## Tested on a live Obot
 
-This follows Obot's documented filter webhook (a JSON-RPC message in, HTTP 200 to allow, anything else to refuse,
-and an HMAC-SHA256 signature of the body in `X-Obot-Signature-256`). Camoy's side is covered by its own tests. A
-live Obot run is still to do: Obot runs its MCP servers from container images that couldn't be downloaded in our
-test lab. Until then, try it on a test server first.
+Real Obot (its published image, pulled 2 January 2027, digest `sha256:a23b9e2a…`), run in Docker with the
+stand-in MCP server added as a remote server and set up through Obot's API. All seven checks passed with the gateway token on: a read reaches
+the server, a refund is held and never reaches it, a hidden instruction is blocked, a planted `?decoy=` changes
+nothing, asking Camoy directly without the token gets no answer, and with Camoy stopped everything is refused.
+
+Two things the live run showed:
+
+- Obot calls a filter from its own containers, so the filter URL must be an address those containers can reach
+  (not `127.0.0.1` of the Obot host).
+- Obot also sends the server's answers through the filter, with the request's method still on them. Camoy 2.9.0
+  lets those through (a message that names a tool is still checked); earlier versions refused them, so every
+  allowed call failed on its way back. Use Camoy 2.9.0 or later with Obot.

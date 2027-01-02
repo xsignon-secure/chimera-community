@@ -3,6 +3,7 @@
 //   anything else    -> Chimera's reply goes back to the agent (needs approval, refused, or the decoy's answer)
 //   Chimera down     -> all requests are refused
 var CHIMERA = "http://host.docker.internal:18080";   // your Chimera decision service
+var GATEWAY_TOKEN = "REPLACE_WITH_GATEWAY_TOKEN";    // from `chimera gateway-token` (on by default since 2.9.0)
 
 function chimeraHeader(request, name) {
     var v = request.Headers[name];
@@ -21,7 +22,8 @@ chimeraCheck.NewProcessRequest(function (request, session, spec) {
                 "Content-Type": "application/json", "X-Chimera-Decoy": "answer",
                 "Accept": chimeraHeader(request, "Accept"), "X-Agent-Id": chimeraHeader(request, "X-Agent-Id"),
                 "Authorization": chimeraHeader(request, "Authorization"),
-                "User-Agent": chimeraHeader(request, "User-Agent"), "X-Chimera-Client-Ip": request.RemoteAddr || ""
+                "User-Agent": chimeraHeader(request, "User-Agent"), "X-Chimera-Client-Ip": request.RemoteAddr || "",
+                "X-Chimera-Gateway-Token": GATEWAY_TOKEN
             }
         })));
     } catch (e) {

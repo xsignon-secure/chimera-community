@@ -1,7 +1,10 @@
 <ServiceCallout name="SC-Chimera" continueOnError="true">
   <Request variable="chimeraRequest" clearPayload="false">
     <Copy source="request"><Headers/><Payload>true</Payload><Verb>true</Verb></Copy>
-    <Set><Headers><Header name="X-Chimera-Client-IP">{client.ip}</Header></Headers></Set>
+    <!-- X-Chimera-Gateway-Token: the output of `chimera gateway-token` (Camoy 2.9.0+). Better kept in an encrypted KVM
+         and read into private.chimera_gateway_token, then used here as {private.chimera_gateway_token}. -->
+    <Set><Headers><Header name="X-Chimera-Client-IP">{client.ip}</Header>
+                  <Header name="X-Chimera-Gateway-Token">REPLACE_WITH_GATEWAY_TOKEN</Header></Headers></Set>
   </Request>
   <Response>chimeraResponse</Response>
   <Timeout>500</Timeout>

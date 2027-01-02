@@ -22,6 +22,7 @@ function Chimera:access(conf)
       ["X-Agent-ID"] = h("x-agent-id") or kong.client.get_consumer() and kong.client.get_consumer().username or "",
       ["Authorization"] = h("authorization") or "", ["User-Agent"] = h("user-agent") or "",
       ["X-Chimera-Client-IP"] = kong.client.get_forwarded_ip(),
+      ["X-Chimera-Gateway-Token"] = conf.gateway_token,
     },
   })
   local d = res and res.status == 200 and cjson.decode(res.body)

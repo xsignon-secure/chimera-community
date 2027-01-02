@@ -16,6 +16,8 @@ spec:
         failOpen: false                                  # Chimera down: refuse
         includeRequestBodyInCheck: {maxRequestBytes: 524288, allowPartialMessage: false}
         includeRequestHeadersInCheck: [authorization, x-agent-id, accept, user-agent, x-envoy-external-address, content-type]
+        includeAdditionalHeadersInCheck:                   # proves the question comes from your mesh (Camoy 2.9.0+)
+          x-chimera-gateway-token: "REPLACE_WITH_GATEWAY_TOKEN"   # from `chimera gateway-token`, or the Helm Secret
         headersToUpstreamOnAllow: [x-chimera-decision]
         headersToDownstreamOnDeny: [content-type]           # never x-chimera-*: the agent must not learn it was caught
 ---

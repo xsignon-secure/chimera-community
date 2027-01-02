@@ -1,7 +1,7 @@
 // Chimera for AWS API Gateway (HTTP API or REST API, Lambda proxy integration, payload format 2.0).
 // API Gateway's own authorizers cannot see the request body, so this Lambda does the check and the forwarding:
 //   API Gateway route ANY /mcp  ->  this Lambda  ->  Chimera /v1/decide  ->  your real MCP server.
-// Environment: CHIMERA_URL, REAL_MCP_URL. Runtime: Node.js 20+.
+// Environment: CHIMERA_URL, REAL_MCP_URL, CHIMERA_GATEWAY_TOKEN (from `chimera gateway-token`). Runtime: Node.js 20+.
 const PAUSED = '{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Security check unavailable: all requests are paused"}}';
 
 export async function handler(event) {
@@ -19,6 +19,7 @@ export async function handler(event) {
         "Content-Type": "application/json", "Accept": h.accept ?? "", "X-Agent-ID": h["x-agent-id"] ?? "",
         "Authorization": h.authorization ?? "", "User-Agent": h["user-agent"] ?? "",
         "X-Chimera-Client-IP": event.requestContext?.http?.sourceIp ?? "",
+        ...(process.env.CHIMERA_GATEWAY_TOKEN ? { "X-Chimera-Gateway-Token": process.env.CHIMERA_GATEWAY_TOKEN } : {}),
       },
     });
     if (res.status !== 200) throw new Error(`chimera ${res.status}`);

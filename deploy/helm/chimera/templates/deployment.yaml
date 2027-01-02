@@ -39,9 +39,8 @@ spec:
         {{- with .Values.trustedProxies }}
         - {name: CHIMERA_TRUSTED_PROXIES, value: {{ join "," . | quote }}}
         {{- end }}
-        {{- if .Values.gatewayToken }}
-        - {name: CHIMERA_GATEWAY_TOKEN, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: gatewayToken}}}
-        {{- end }}
+        - {name: CHIMERA_GATEWAY_TOKEN, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: gatewayToken, optional: true}}}
+        - {name: CHIMERA_GATEWAY_TOKEN_AUTO, value: "false"}   # every copy must share the Secret's token, never make its own
         - {name: CHIMERA_SEED, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: seed}}}
         - {name: CHIMERA_CANARY_SECRET, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: canarySecret}}}
         - {name: CHIMERA_PROXY_ADMIN_TOKEN, valueFrom: {secretKeyRef: {name: {{ include "chimera.secretName" . }}, key: adminToken}}}

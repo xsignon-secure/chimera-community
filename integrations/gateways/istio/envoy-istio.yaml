@@ -35,6 +35,8 @@ static_resources:
                                {exact: accept, ignore_case: true}, {exact: user-agent, ignore_case: true},
                                {exact: x-envoy-external-address, ignore_case: true},
                                {exact: content-type, ignore_case: true}]
+                  headers_to_add:                              # includeAdditionalHeadersInCheck
+                  - {key: x-chimera-gateway-token, value: "REPLACE_WITH_GATEWAY_TOKEN"}
                 authorization_response:
                   allowed_upstream_headers:                    # headersToUpstreamOnAllow
                     patterns: [{exact: x-chimera-decision, ignore_case: true}]

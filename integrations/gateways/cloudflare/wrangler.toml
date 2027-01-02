@@ -5,3 +5,4 @@ compatibility_date = "2025-01-01"
 [vars]
 CHIMERA_URL = "https://chimera.example.com"   # your Chimera decision service
 REAL_MCP_URL = "https://mcp.example.com"      # your real MCP server
+# CHIMERA_GATEWAY_TOKEN is a secret: wrangler secret put CHIMERA_GATEWAY_TOKEN   (value: chimera gateway-token)

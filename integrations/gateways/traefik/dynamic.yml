@@ -7,15 +7,25 @@ http:
     mcp:
       rule: "Path(`/mcp`) || Path(`/mcp/`)"
       entryPoints: [web]
-      middlewares: [chimera]
+      middlewares: [camoy-token, chimera, camoy-token-strip]
       service: real-mcp
   middlewares:
+    # The gateway token (`chimera gateway-token`, on by default since 2.9.0). forwardAuth cannot add a header of its
+    # own, so this sets it on the request (replacing any the agent sent) for forwardAuth to pass to Camoy...
+    camoy-token:
+      headers:
+        customRequestHeaders: {X-Chimera-Gateway-Token: "REPLACE_WITH_GATEWAY_TOKEN"}
+    # ...and this removes it again before the call goes on to your MCP server.
+    camoy-token-strip:
+      headers:
+        customRequestHeaders: {X-Chimera-Gateway-Token: ""}
     chimera:
       forwardAuth:
         address: "http://host.docker.internal:18080/v1/forward/mcp"   # your Chimera decision service
         forwardBody: true
+        preserveRequestMethod: true     # Traefik 3.4+ otherwise asks with GET, which Camoy refuses
         maxBodySize: 524288
-        authRequestHeaders: ["X-Agent-ID", "Authorization", "Accept", "Content-Type", "User-Agent"]
+        authRequestHeaders: ["X-Agent-ID", "Authorization", "Accept", "Content-Type", "User-Agent", "X-Chimera-Gateway-Token"]
         authResponseHeaders: ["X-Chimera-Decision"]
   services:
     real-mcp:

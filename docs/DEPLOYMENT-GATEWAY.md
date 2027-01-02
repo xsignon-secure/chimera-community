@@ -42,9 +42,12 @@ Two settings to make before real traffic:
 - **`CHIMERA_TRUSTED_PROXIES`** (Helm: `trustedProxies`): your gateway's addresses. Only these may tell Camoy the
   agent's address, through `X-Chimera-Client-IP`, `x-envoy-external-address` or `X-Forwarded-For`. Anyone else could
   write any address there, so without this setting every agent is logged as the gateway's own address.
-- **`CHIMERA_GATEWAY_TOKEN`** (Helm: `gatewayToken`): a shared secret. The decision service then answers only
-  requests that carry it in `X-Chimera-Gateway-Token`, so an agent that reaches the service directly cannot ask
-  whether it was caught. Add the header in your gateway plugin's call to Camoy. Keep port 8080 off the agent
+- **The gateway token** (on by default since 2.9.0): the decision service answers only requests that carry it in
+  `X-Chimera-Gateway-Token`, so an agent that reaches the service directly cannot ask whether it was caught. Camoy
+  makes one on first start; `chimera gateway-token` prints it (Helm: it is in the release's Secret, key
+  `gatewayToken`). Put it where each plug-in shows `REPLACE_WITH_GATEWAY_TOKEN`. To choose your own, set
+  `CHIMERA_GATEWAY_TOKEN` (Helm: `gatewayToken`). Installs from before 2.9.0 keep running without one after an
+  update, with a warning at start; switch it on with `chimera gateway-token --new`. Keep port 8080 off the agent
   network either way.
 
 ## Step 2: add the plugin to your gateway
@@ -59,7 +62,7 @@ APISIX, HAProxy, Tyk, KrakenD, Traefik) also pass a sixth check: a caught agent 
 | Gateway | Plugin | Tested how | Result |
 |---|---|---|---|
 | Envoy | `envoy/envoy.yaml` (ext_authz + small Lua rule) | real Envoy 1.31 in Docker | 5 of 5 |
-| Istio, Gloo, Emissary, Contour | `istio/chimera-istio.yaml` (uses Envoy's filter) | Istio's own proxy (istio/proxyv2 1.30.2) in Docker with the filter Istio builds from this file; **not a full Istio cluster** | 5 of 5 + the sixth check, see notes |
+| Istio, Gloo, Emissary, Contour | `istio/chimera-istio.yaml` (uses Envoy's filter) | a full Istio 1.30.2 cluster (kind, minimal profile, sidecar injection, Camoy from the Helm chart), and Istio's own proxy in Docker | all checks, see notes |
 | NGINX / NGINX Plus | `nginx/chimera.js` + `nginx.conf` (njs) | real NGINX 1.27 in Docker | 5 of 5 |
 | Kong | `kong/kong-plugin/` (Lua plugin) | real Kong 3.8 in Docker | 5 of 5 |
 | Apache APISIX | `apisix/plugin/` (Lua plugin) | real APISIX 3.11 in Docker | 5 of 5 |
@@ -73,7 +76,7 @@ APISIX, HAProxy, Tyk, KrakenD, Traefik) also pass a sixth check: a caught agent 
 | Docker MCP Gateway | `--interceptor` setting (nothing to install) | real Docker MCP Gateway 0.44.3, run locally over stdio | 5 of 5, see notes |
 | LiteLLM | `litellm/chimera_litellm/` (Python guardrail) | real LiteLLM proxy 1.115.1, run locally | 5 of 5, see notes |
 | ToolHive | `toolhive/webhooks.yaml` (validating webhook, nothing to install) | real ToolHive 0.82.0, run locally | 5 of 5, see notes |
-| Obot | filter webhook set in Obot's admin screens | **not run on Obot**: its images couldn't be downloaded in our lab; Camoy's side unit-tested | untested |
+| Obot | filter webhook set in Obot's admin screens | real Obot (published image, January 2027), run in Docker and set up through its API | all checks, see notes |
 | Cloudflare Workers | `cloudflare/worker.js` | the Worker code run locally in Node; **Cloudflare itself not tested** | 5 of 5 |
 | AWS API Gateway | `aws-api-gateway/handler.mjs` (Lambda) | the Lambda code run locally in Node; **AWS itself not tested** | 5 of 5 |
 | Azure API Management | `azure-apim/chimera-policy.xml` | **not tested**: no free way to run APIM; XML checked only | untested |
@@ -96,6 +99,9 @@ Re-run any of these yourself: `python integrations/gateways/harness.py <name>` (
   tool call there. Run it over stdio (the usual way); caught agents then get the decoy's answer.
 - **Docker MCP Gateway**, **ToolHive** and **Obot** use decision-service addresses added in 2.6.0
   (`/v1/interceptor/docker`, `/v1/webhook/toolhive`, `/v1/webhook/obot`), so they need Camoy 2.6.0 or later.
+- **Traefik** 3.4 and later ask the check with GET unless `preserveRequestMethod: true` is set, and Camoy refuses a
+  GET; the file sets it. Traefik's forwardAuth cannot add a header of its own, so the file adds the gateway token with a
+  headers middleware and removes it again before the call reaches your server.
 - **Traefik** can only allow or refuse, so agents caught by Camoy are **blocked** rather than given the decoy. If
   Camoy is down, Traefik refuses **everything**, reads included. If either matters to you, put NGINX or Envoy in
   front of the MCP server instead.
