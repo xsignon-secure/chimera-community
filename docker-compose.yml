@@ -38,7 +38,7 @@ services:
 
   honeypot:
     <<: *hardening
-    image: ${CHIMERA_IMAGE:-ghcr.io/xsignon-secure/chimera-community:2.9.0}
+    image: ${CHIMERA_IMAGE:-ghcr.io/xsignon-secure/chimera-community:2.10.0}
     command: ["serve"]
     # No env_file on purpose: the honeypot is the component attackers touch, so it
     # receives only its own CHIMERA_* settings and never the responder's secrets.
@@ -75,7 +75,7 @@ services:
 
   responder:
     <<: *hardening
-    image: ${CHIMERA_IMAGE:-ghcr.io/xsignon-secure/chimera-community:2.9.0}
+    image: ${CHIMERA_IMAGE:-ghcr.io/xsignon-secure/chimera-community:2.10.0}
     entrypoint: ["chimera-responder"]
     command: []
     env_file: .env

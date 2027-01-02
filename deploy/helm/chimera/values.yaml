@@ -4,7 +4,7 @@ labGateway:
 
 image:
   repository: ghcr.io/xsignon-secure/chimera-community   # the free image; or your own build
-  tag: "2.9.0"
+  tag: "2.10.0"
   pullPolicy: IfNotPresent
 
 replicaCount: 3            # copies share approvals and "send to decoy" decisions through Redis

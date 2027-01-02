@@ -10,7 +10,7 @@
 Camoy sits between your AI agents and the tools they use. Safe calls go straight through, risky ones wait for<br>
 one-click approval, and hostile agents are quietly moved into a decoy full of tracked fake secrets.
 
-**Version 2.9.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
+**Version 2.10.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
 
 <a href="https://youtube.com/shorts/WX2X2orQp8g"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the Camoy video" width="720"></a>
 
@@ -77,7 +77,7 @@ Run `sudo chimera-ctl setup` afterwards to connect alerts and integrations from 
 
 Prefer to read it first? Download [install.sh](install.sh), look through it, then run `sudo bash install.sh`.
 
-The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.9.0` (linux/amd64 and linux/arm64), for
+The ready-to-run image is `ghcr.io/xsignon-secure/chimera-community:2.10.0` (linux/amd64 and linux/arm64), for
 Docker Compose ([docker-compose.yml](docker-compose.yml)) or Kubernetes ([Helm chart](deploy/helm/chimera)).
 
 ## Documentation
