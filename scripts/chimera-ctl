@@ -342,7 +342,7 @@ doctor() {
   need_root doctor
   local port img url state svc mt metrics
   port=$(env_get CHIMERA_PUBLIC_PORT); port="${port:-8000}"
-  printf '\n%sChimera health check%s (%s)\n\n' "$B" "$N" "$DIR"
+  printf '\n%sCamoy health check%s (%s)\n\n' "$B" "$N" "$DIR"
   if systemctl is-active --quiet chimera 2>/dev/null; then ok "service is running and starts on boot"
   else bad "the chimera service is not running: sudo chimera-ctl restart"; fi
   for svc in ingress honeypot responder; do

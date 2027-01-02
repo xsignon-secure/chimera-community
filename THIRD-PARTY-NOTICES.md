@@ -33,7 +33,7 @@ the licences of its system packages under /usr/share/doc.
 | pycparser | 3.13 | BSD-3-Clause |
 | pydantic | 2.14.4 | MIT |
 | pydantic_core | 2.50.5 | MIT |
-| PyJWT | 2.15.1 | MIT |
+| PyJWT | 2.16.0 | MIT |
 | python-multipart | 0.0.37 | Apache-2.0 |
 | redis | 8.2.1 | MIT |
 | referencing | 0.37.0 | MIT |
@@ -1364,7 +1364,7 @@ SOFTWARE.
 ```
 
 
-## PyJWT 2.15.1 (MIT)
+## PyJWT 2.16.0 (MIT)
 
 ```text
 Authors

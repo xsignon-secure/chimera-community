@@ -132,8 +132,14 @@ policy:
 Tools you don't list are classified from their own description and name. An agent calling a tool outside its list
 is treated as compromised and gets the decoy.
 
-For stronger identity, give agents a short-lived pass (`chimera token issue --agent support-bot --tools get_customer
---ttl 3600`) and set `requireCapability: true`. A forged, expired or misused pass is a critical alert.
+For stronger identity, give agents a short-lived pass and set `requireCapability: true`. A forged, expired or
+misused pass is a critical alert. Give each task its own pass: in our test on recorded attacks, passes limited to
+the task stopped 85.5% of hijacks; with one pass for an agent's whole job, 62% got through. `chimera pass new --upstream <url>`
+walks you through it and writes a `tasks` section (copy it into `policy.tasks` in the chart values). Your app then
+asks for a pass each time it starts a task, with `POST /_chimera/passes {"task": "refund"}` and
+`Authorization: Bearer <pass issuer token>`. The chart generates that token
+(`kubectl get secret chimera-chimera -o jsonpath='{.data.passIssuerToken}' | base64 -d`). It only issues saved
+tasks, so it can't make a wider pass.
 
 **Approving held calls.** List them with `GET /_chimera/approvals` and approve one with
 `POST /_chimera/approvals/<id>`, both with `Authorization: Bearer <admin token>`. On Kubernetes the admin token is

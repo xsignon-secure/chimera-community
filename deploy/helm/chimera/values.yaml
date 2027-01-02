@@ -4,7 +4,7 @@ labGateway:
 
 image:
   repository: ghcr.io/xsignon-secure/chimera-community   # the free image; or your own build
-  tag: "2.7.0"
+  tag: "2.8.0"
   pullPolicy: IfNotPresent
 
 replicaCount: 3            # copies share approvals and "send to decoy" decisions through Redis
@@ -15,7 +15,8 @@ secrets:
   seed: ""
   canarySecret: ""
   adminToken: ""            # bearer token for /_chimera/approvals (list and approve held calls)
-  existingSecret: ""        # or your own Secret with keys: seed, canarySecret, adminToken
+  passIssuerToken: ""       # bearer token for POST /_chimera/passes (your app gets one pass per task)
+  existingSecret: ""        # or your own Secret with keys: seed, canarySecret, adminToken (passIssuerToken optional)
 
 redis:
   enabled: true             # small in-cluster Redis; set false and fill externalUrl to use your own
@@ -43,11 +44,13 @@ trustedProxies: []          # e.g. ["10.0.0.0/8"] for an in-cluster gateway
 # Set the same value in your gateway plugin. Kept in the chart's Secret when set.
 gatewayToken: ""
 
-# Firewall policy: risk tier per tool, what each tier does, and per-agent allow lists.
+# Firewall policy: risk tier per tool, what each tier does, per-agent allow lists and saved task passes.
+# `chimera pass new --upstream <url>` writes the tasks section for you (copy it here).
 policy:
   tools: {}                 # issue_refund: external
   actions: {}               # external: approve   (allow | dry_run | approve | decoy)
   agents: {}                # hr-bot: [get_employee, list_holidays]
+  tasks: {}                 # refund: {agent: support-bot, tools: [issue_refund]}   (read tools come with every pass)
   behavior: {}              # mode: alert (default) | decoy | off; learning_days: 7; min_calls: 50 (see the guide)
 
 resources:
