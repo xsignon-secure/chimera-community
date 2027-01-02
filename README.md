@@ -12,7 +12,7 @@ one-click approval, and hostile agents are quietly moved into a decoy full of tr
 
 **Version 2.8.0** · Free under the [Camoy Community Licence](LICENSE) · Made by [XSignOn](https://xsignon.com)
 
-<a href="https://youtu.be/pHiPQN1PWZg"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the 43-second Camoy demo" width="720"></a>
+<a href="https://youtube.com/shorts/WX2X2orQp8g"><img src="docs/assets/video-thumbnail.jpg" alt="Watch the Camoy video" width="720"></a>
 
 </div>
 
